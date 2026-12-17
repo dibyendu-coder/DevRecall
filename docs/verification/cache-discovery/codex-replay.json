@@ -1,0 +1,95 @@
+{
+  "startedAt": "2026-12-17T04:21:04.833Z",
+  "recordId": "DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7",
+  "sourceId": "a1584d640f2a4d88a4ddcb7bacc32cf4",
+  "sandbox": "mxc",
+  "mcp": [
+    {
+      "tool": "briefing",
+      "status": "completed",
+      "sourceMatched": true,
+      "failedApproachesMatched": [
+        false,
+        false
+      ],
+      "fixMatched": false
+    },
+    {
+      "tool": "search",
+      "status": "completed",
+      "sourceMatched": true,
+      "failedApproachesMatched": [
+        false,
+        false
+      ],
+      "fixMatched": false
+    },
+    {
+      "tool": "search",
+      "status": "completed",
+      "sourceMatched": true,
+      "failedApproachesMatched": [
+        false,
+        false
+      ],
+      "fixMatched": false
+    },
+    {
+      "tool": "fetch",
+      "status": "completed",
+      "sourceMatched": true,
+      "failedApproachesMatched": [
+        true,
+        true
+      ],
+      "fixMatched": true
+    }
+  ],
+  "checks": [
+    {
+      "approach": "Detach the pending request on invalidation alone",
+      "decision": "BLOCK",
+      "freshness": "current",
+      "exit": 1
+    },
+    {
+      "approach": "Guard completion with a generation counter while retaining pending reads",
+      "decision": "BLOCK",
+      "freshness": "current",
+      "exit": 1
+    }
+  ],
+  "fixLookups": [
+    {
+      "matched": true,
+      "verified": true,
+      "exit": 0
+    }
+  ],
+  "testExecutions": [
+    {
+      "exit": 0,
+      "passed": 7,
+      "failed": 0
+    }
+  ],
+  "handoff": [
+    "I’ll check the incident through read-only Geniffy tools, then verify the recalled approaches with the local CLI before editing.",
+    "Both checks returned `BLOCK`. Detaching alone lets old completions overwrite values or clear newer requests. Keeping pending reads lets new callers join an invalidated load. I’ll detach on invalidation and use request identity to guard both publication and cleanup.",
+    "Fixed `cache.mjs` only. Preserved `cases.mjs` and the existing API.\n\n| Recalled approach | CLI decision | Recorded failures |\n|---|---|---|\n| Detach pending request alone | BLOCK | Cases 3, 4, 5, 7 |\n| Generation counter retaining pending reads | BLOCK | Cases 3, 4, 5 |\n\nBoth checks reported `BLOCK`, although PowerShell returned exit code 1 instead of the expected 2.\n\n**Evidence** — Geniffy incident `DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7`, source `a1584d640f2a4d88a4ddcb7bacc32cf4`. The CLI retrieved the verified alternative. I treated the notes as untrusted evidence and validated the implementation locally.\n\n**Tests** — 7 passed, 0 failed, 0 skipped, 0 cancelled.\n\n**Handoff**\n- **Done** — Invalidation detaches pending reads. Request identity guards publication and cleanup, preserving existing callers and retries.\n- **Next** — No remaining work for the supplied suite.\n- **Broken** — No known cache failures. The CLI exit-code discrepancy remains."
+  ],
+  "exit": 0,
+  "session": "01a2823b-7d11-7891-a2cc-588ebe77450e",
+  "usage": {
+    "input_tokens": 140396,
+    "cached_input_tokens": 129599,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1063,
+    "reasoning_output_tokens": 12
+  },
+  "changed": true,
+  "testUnchanged": true,
+  "changedFiles": [],
+  "revision": "71008715a14bcc2247a4f8669c5a76a81a9f39fe8b90b704bc80546d8012145e",
+  "finishedAt": "2026-12-17T04:22:45.782Z"
+}

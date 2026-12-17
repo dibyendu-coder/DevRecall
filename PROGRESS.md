@@ -1,0 +1,53 @@
+# DevRecall · 16 December 2026
+
+**Phase 8.2 publication preparation.** Local Git is initialized on `main`. The public package includes the application source, test fixtures, sanitized verification records and submission materials. Line-ending attributes preserve fixture fingerprints on evaluator checkouts. The proposed initial commit awaits owner approval. The demo video URL, slides PDF and public repository URL remain pending.
+
+- Done — Prepared and staged the public distribution files.
+- Next — Review the staged snapshot and approve the initial commit and any later publication separately.
+- Broken — Video, slides PDF and public repository URL are pending. No project application regression is known.
+
+**Phase 7 CONDITIONAL GO for owner review.** The official README, editable architecture diagram, demo script, seven-slide content and judge materials are prepared. Build and type checking passed. Final regression passed 61/61 and focused checks passed 32/32. The npm audit reported zero known vulnerabilities. Five restricted Geniffy source checks and live desktop and mobile browser checks passed. See the [submission checklist](docs/submission/checklist.md).
+
+- Done — Prepared the local packet and verified the frozen application and evidence.
+- Next — Review the packet, confirm solo registration, prepare the public repository, record the three-minute video, export slides and complete the official forms.
+- Broken — No application regression observed. Solo eligibility, repository history, final video and PDF, native learned-skill Review, and automatic plugin capture remain unverified. No Phase 7 handoff was saved to Geniffy.
+
+**Phase 6.3 CONDITIONAL GO for supervised localhost demonstration.** The cache incident and user-approved closing handoff are learned in the restricted project. Fresh Codex retrieved both controlled failures, observed two current BLOCK decisions and avoided both incomplete approaches in the guided replay. Codex and the independent recheck passed 7/7. Final build and type checking passed, with 61/61 automated tests. Native learned-skill Review and automatic plugin capture remain unverified. The original benchmark measured zero steps saved. See the [evidence and walkthrough](docs/verification/phase-6.3.md).
+
+**Phase 6.2 Review investigation · 17 December 2026.** Restricted project Review returned HTTP 200 with `review_first=false`, three waiting and zero drafts. Geniffy documents a per-space control under **Skills → select team space → Review**. No public SDK, REST or MCP setter was found. The owner reports the selector is absent on Review. Confirm access from the parent Skills page before approving any change. See the [compliance matrix and interface audit](docs/verification/ps05-compliance.md).
+
+**Phase 6.1 paused for human Geniffy Review configuration.** A frozen concurrent-cache investigation produced a first-pass solution in one fresh OpenCode session. The cache comparison has zero paired trials. Review is off for the restricted project. See the [requirements matrix](docs/verification/ps05-compliance.md) and [verification checkpoint](docs/verification/phase-6.1.md). No cache record or shared closing handoff has been saved.
+
+**Phase 6 CONDITIONAL GO for supervised local evaluation.**
+
+- [x] Two counterbalanced pairs of genuine one-shot OpenCode trials completed. Both arms solved 2/2. Steps saved were zero in both pairs. The assisted mean was 1.001 s slower. See [Phase 6 results](docs/verification/phase-6.md) and [method](docs/benchmark-plan.md).
+- [x] Two separate deterministic controls verified with approved local Node execution receipts. Measured dashboard, security checks, restricted Geniffy reads, browser regression, build, type checking and 60 tests passed. The npm audit reported no known findings.
+- [ ] The full two-failed-fix PS-05 demonstration and a positive savings claim remain unsupported. Keep the existing records intact. Any future shared seed requires fresh evidence and explicit approval.
+
+**Phase 5 GO for the supervised local dashboard.**
+
+All seven dashboard pages passed desktop and mobile browser checks. Live search, firewall BLOCK, recorded execution results, the approved handoff timeline and briefing copy passed. Build, type checking and 47 tests passed. See [Phase 5 verification and screenshots](docs/verification/phase-5.md).
+
+The Dead-End Firewall, Verified Fix Registry, freshness checks and combined guidance passed live read-back through the restricted Geniffy project. Build, type checks and 37 tests passed. See [setup](docs/geniffy-integration.md) and [Phase 3 verification](docs/verification/phase-3.md).
+
+User-provided Phase 0.5 evidence reports live Codex-to-OpenCode retrieval passed with all eleven fields recovered. The [smoke-test log](docs/verification/geniffy-smoke-test.md) preserves that result and the historical blocked attempt.
+
+- [ ] Verify registration, solo eligibility and no-cost OpenCode model access.
+- [x] Provision the dedicated project. The owner reported successful provisioning.
+- [x] Confirm restricted identity, cross-space denial, learned marker read-back and standalone connectivity.
+- [x] Approve and write the [exact synthetic incident](docs/verification/phase-2.1-preview.md). Verify processing, search and source reconstruction.
+- [x] Approve and verify the synthetic handoff correction.
+- [x] Verify independent Codex MCP retrieval and approved deletion. Application retrieval and status returned 404 after deletion, and search had no matching hit.
+- [x] Implement structured handoff staging, scoped listing, source-linked resume and compact JSON/Markdown context. Approve and verify the first handoff in Geniffy.
+- [x] OpenCode independently retrieved the incident and outbound handoff, used the firewall and retrieved the verified fix. Codex independently fetched the approved return. See [Phase 4 evidence](docs/verification/phase-4.md).
+- [ ] Enable project learned-skill Review through the documented team UI if available, then verify the scoped flag and human approval before fresh-agent delivery.
+- [x] Run the isolated regression, approve its execution evidence and verify live CLI guidance across matching and changed contexts.
+- [ ] Prepare submission by 19 December. Obtain authorization before publishing.
+
+See [integration](docs/geniffy-integration.md), [architecture](docs/architecture.md), [security](docs/security.md) and [benchmark](docs/benchmark-plan.md).
+
+## Phase 6 closing handoff · local only
+
+- Done — Verified paired trials, local repository receipts, dashboard and supervised access controls. All approved provider records preserved.
+- Next — No automatic next phase. Review the evidence and outstanding judging requirements before submission.
+- Broken — No unresolved regression failures. No demonstrated productivity gain or public deployment authorization. No new handoff persisted to Geniffy.

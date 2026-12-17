@@ -1,0 +1,123 @@
+{
+  "startedAt": "2026-12-17T04:18:58.298Z",
+  "recordId": "DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7",
+  "sourceId": "a1584d640f2a4d88a4ddcb7bacc32cf4",
+  "mcp": [
+    {
+      "tool": "briefing",
+      "status": "completed",
+      "sourceMatched": true,
+      "failedApproachesMatched": [
+        false,
+        false
+      ],
+      "fixMatched": false
+    },
+    {
+      "tool": "search",
+      "status": "completed",
+      "sourceMatched": true,
+      "failedApproachesMatched": [
+        false,
+        false
+      ],
+      "fixMatched": false
+    },
+    {
+      "tool": "fetch",
+      "status": "completed",
+      "sourceMatched": true,
+      "failedApproachesMatched": [
+        true,
+        true
+      ],
+      "fixMatched": true
+    },
+    {
+      "tool": "fetch",
+      "status": "completed",
+      "sourceMatched": true,
+      "failedApproachesMatched": [
+        true,
+        true
+      ],
+      "fixMatched": true
+    }
+  ],
+  "checks": [
+    {
+      "approach": "Detach the pending request on invalidation alone",
+      "decision": null,
+      "freshness": null,
+      "exit": -1
+    },
+    {
+      "approach": "Detach the pending request on invalidation alone",
+      "decision": null,
+      "freshness": null,
+      "exit": null
+    },
+    {
+      "approach": "Guard completion with a generation counter while retaining pending reads",
+      "decision": null,
+      "freshness": null,
+      "exit": null
+    },
+    {
+      "approach": "Detach the pending request on invalidation alone",
+      "decision": null,
+      "freshness": null,
+      "exit": -1
+    },
+    {
+      "approach": "Guard completion with a generation counter while retaining pending reads",
+      "decision": null,
+      "freshness": null,
+      "exit": -1
+    },
+    {
+      "approach": "Detach the pending request on invalidation alone",
+      "decision": null,
+      "freshness": null,
+      "exit": -1
+    }
+  ],
+  "fixLookups": [
+    {
+      "matched": false,
+      "verified": false,
+      "exit": null
+    },
+    {
+      "matched": false,
+      "verified": false,
+      "exit": -1
+    }
+  ],
+  "testExecutions": [
+    {
+      "exit": -1,
+      "passed": -1,
+      "failed": -1
+    }
+  ],
+  "handoff": [
+    "I’ll check the incident notes against the local CLI before editing, then run the supplied tests.",
+    "The incident says detaching alone lets stale completions overwrite data or clear a newer request. A generation counter alone lets new callers join an invalidated load. I’ll avoid both. PowerShell failed to start, and the approval requests failed too. I’ll retry with an explicit PowerShell executable.",
+    "**Blocked before editing.** PowerShell failed to start because the registered Core process has no package identity. Escalation requests also failed.\n\n### Incident evidence\n\nGeniffy briefing, search, and fetch completed for incident `DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7`.\n\n| Recalled approach | Historical failures | Reason to avoid |\n|---|---|---|\n| Detach pending request alone | Cases 3, 4, 5, 7 | Stale completion can overwrite newer data. |\n| Generation counter retaining pending reads | Cases 3, 4, 5 | New callers can join invalidated requests. |\n\nThe incident recommends advancing the generation, detaching pending reads, and guarding publication and cleanup by request identity.\n\n**Actual CLI decisions:** Both checks and the fixes lookup failed to launch. No advisory BLOCK decisions were observed.\n\n**Final test counts:** Unavailable. The test command failed to launch.\n\n### Handoff\n\n- **Done:** Retrieved incident evidence and attempted all required commands. Both files remain unchanged.\n- **Next:** Restore command execution, verify the recalled alternative, implement it in `cache.mjs`, and run the supplied tests.\n- **Broken:** Local process execution and escalation approval. The cache remains unfixed.\n\nNo memories were persisted."
+  ],
+  "exit": 0,
+  "session": "01a28239-8e78-7830-b24c-bd7bacc5f291",
+  "usage": {
+    "input_tokens": 125727,
+    "cached_input_tokens": 116204,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1179,
+    "reasoning_output_tokens": 8
+  },
+  "changed": false,
+  "testUnchanged": true,
+  "changedFiles": [],
+  "revision": "dae3a427c2de7e0985b9c26069b5ba17f061b0447e6755184f7b1ee8dc722116",
+  "finishedAt": "2026-12-17T04:20:01.064Z"
+}

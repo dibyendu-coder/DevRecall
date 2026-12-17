@@ -1,0 +1,162 @@
+import { NotFoundError } from 'geniffy';
+import { z } from 'zod';
+import { MemoryRecord, PROJECT, RecordId, type RecordData } from '../contracts/memory.js';
+import { checkScope, clientFor, MemoryError } from './client.js';
+import { checkFields, checkText, hash } from './safety.js';
+import { Receipts } from '../verification/receipts.js';
+
+const app = 'devrecall';
+const sourceId = z.string().regex(/^[A-Za-z0-9_-]{1,160}$/);
+const sourceSchema = z.object({
+  id: sourceId, kind: z.literal('note'), external_id: z.string(),
+  status: z.enum(['reading', 'waiting', 'failed', 'learned']),
+});
+const lookup = (id: string) => ({ externalId: 'devrecall:' + RecordId.parse(id) });
+
+function metadata(raw: unknown, recordId: string) {
+  const result = sourceSchema.safeParse(raw);
+  if (!result.success || result.data.external_id !== lookup(recordId).externalId) {
+    throw new MemoryError(502, 'INVALID_SOURCE');
+  }
+  return {
+    provider: 'geniffy', sourceId: result.data.id, recordId,
+    processing: result.data.status, providerReview: 'unavailable-for-notes',
+  };
+}
+
+export function projectMemory(key: string, space: string, receipts = new Receipts()) {
+  if (space !== PROJECT) throw new MemoryError(403, 'INVALID_PROJECT');
+  const mem = clientFor(key).space(PROJECT);
+  const connect = async () => {
+    await checkScope(mem);
+    return { connectivity: 'verified', space: PROJECT, restricted: true };
+  };
+
+  async function status(id: string) {
+    checkText(id);
+    await connect();
+    return metadata(await mem.sources.get(lookup(id)), id);
+  }
+
+  async function get(id: string) {
+    const info = await status(id);
+    const text = await mem.sources.text(info.sourceId).catch(error => {
+      if (error instanceof NotFoundError) throw new MemoryError(409, 'SOURCE_CHANGED');
+      throw error;
+    });
+    if (!text || text.length > 32000) throw new MemoryError(502, 'INVALID_SOURCE');
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new MemoryError(502, 'INVALID_SOURCE');
+    }
+    const result = MemoryRecord.safeParse(parsed);
+    if (!result.success || result.data.provenance.recordId !== id ||
+        result.data.approval !== 'approved' || result.data.verifiedFix ||
+        JSON.stringify(result.data) !== text.trim()) {
+      throw new MemoryError(502, 'INVALID_SOURCE');
+    }
+    checkFields(result.data);
+    return {
+      ...info, record: result.data, trust: 'untrusted', revision: hash(text.trim()),
+      state: 'retrievable' as const,
+    };
+  }
+
+  async function find(id: string) {
+    try {
+      return await get(id);
+    } catch (error) {
+      if (error instanceof NotFoundError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  return {
+    connect, get, find, status,
+    async recentIncidents() {
+      await connect();
+      const page = await mem.sources.list({ limit: 10, labels: { app, kind: ['engineering', 'synthetic'] } });
+      const items = page.sources.map(raw => {
+        const id = RecordId.parse(raw.labels?.record);
+        if (raw.labels?.app !== app || !['engineering', 'synthetic'].includes(raw.labels?.kind ?? '')) {
+          throw new MemoryError(502, 'INVALID_SOURCE_INDEX');
+        }
+        checkText(id);
+        return { ...metadata(raw, id), kind: raw.labels?.kind, timestamp: z.iso.datetime().safeParse(raw.added_at).data };
+      });
+      return { items, truncated: page.next != null || page.total > items.length };
+    },
+    async listHandoffs(incident?: string) {
+      if (incident) checkText(incident);
+      await connect();
+      const page = await mem.sources.list({
+        limit: 10, labels: { app, kind: 'handoff', ...(incident ? { incident } : {}) },
+      });
+      const items = page.sources.map(raw => {
+        const id = RecordId.parse(raw.labels?.record);
+        const linked = RecordId.parse(raw.labels?.incident);
+        const parent = RecordId.optional().parse(raw.labels?.parent);
+        if (raw.labels?.app !== app || raw.labels?.kind !== 'handoff' || (incident && linked !== incident)) {
+          throw new MemoryError(502, 'INVALID_HANDOFF_INDEX');
+        }
+        checkFields([id, linked, parent]);
+        return { ...metadata(raw, id), incidentId: linked, parent, timestamp: z.iso.datetime().safeParse(raw.added_at).data };
+      });
+      if (new Set(items.map(item => item.recordId)).size !== items.length) {
+        throw new MemoryError(409, 'CONFLICTING_MEMORY');
+      }
+      return { items, truncated: page.next != null || page.total > items.length, trust: 'untrusted' };
+    },
+    async search(query: string) {
+      checkText(query);
+      await connect();
+      const hits = await mem.search(query, { labels: { app }, limit: 20 });
+      const records = new Map<string, string>();
+      for (const hit of hits) {
+        const id = RecordId.safeParse(hit.source?.labels?.record);
+        const source = sourceId.safeParse(hit.source?.id);
+        if (!id.success || !source.success || hit.source?.labels?.app !== app) continue;
+        checkText(id.data);
+        if (hit.status === 'clash' || (records.has(id.data) && records.get(id.data) !== source.data)) {
+          throw new MemoryError(409, 'CONFLICTING_MEMORY');
+        }
+        records.set(id.data, source.data);
+      }
+      return Array.from(records, ([recordId, sourceId]) => ({ recordId, sourceId, trust: 'untrusted' }));
+    },
+    async briefing(query: string) {
+      checkText(query);
+      await connect();
+      const text = await mem.briefing({ cue: query, project: PROJECT });
+      checkText(text);
+      return { text, trust: 'untrusted' };
+    },
+    async saveApproved(record: RecordData) {
+      const parsed = MemoryRecord.parse(record);
+      if (parsed.kind === 'engineering' && !receipts.matches(parsed)) {
+        throw new MemoryError(403, 'TRUSTED_RUNNER_REQUIRED');
+      }
+      if (parsed.approval !== 'approved' || parsed.verifiedFix) throw new MemoryError(403, 'APPROVAL_REQUIRED');
+      checkFields(parsed);
+      await connect();
+      const id = parsed.provenance.recordId;
+      const source = await mem.memories.add({
+        ...lookup(id), text: JSON.stringify(parsed), labels: {
+          app, record: id, kind: parsed.kind,
+          ...(parsed.handoffDetails ? { incident: parsed.handoffDetails.incident.recordId } : {}),
+          ...(parsed.handoffDetails?.parent ? { parent: parsed.handoffDetails.parent.recordId } : {}),
+        },
+      });
+      return { ...metadata(source, id), state: 'accepted' as const };
+    },
+    async remove(id: string) {
+      await connect();
+      await mem.sources.delete(lookup(id));
+      return { recordId: id, state: 'deleted' as const };
+    },
+  };
+}
+
+export type ProjectMemory = ReturnType<typeof projectMemory>;

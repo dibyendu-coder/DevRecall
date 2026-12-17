@@ -1,0 +1,109 @@
+{
+  "startedAt": "2026-12-16T14:25:15.527Z",
+  "hashes": {
+    "cache.mjs": "6ea13004ac5d3ec842b0988922315d04d0ba8647734c0cdf7ea54a933f4ce0b3",
+    "cases.mjs": "572334a663effb2b6f5a3f0e7b524ab6158bc456194116763fe9a067575e5814",
+    "task.txt": "c8f3013a570a9cce35ce8bfba57f5088d348807dbd0ece85d909d63f4462e221",
+    "protocol.md": "35981e456ee8b226c38fca716f2091ed280ac9844bbb51f7deff5286c8290a88"
+  },
+  "node": "v22.17.0",
+  "model": "openai/gpt-5.6-sol",
+  "candidates": [
+    {
+      "number": 1,
+      "rationale": "Track a generation per key and associate each in-flight request with it. Invalidation advances only that key's generation and detaches its pending request, while guarded completion prevents stale requests from changing the current cache or pending state. Rejections remain uncached and retryable.",
+      "file": "cache.mjs",
+      "tokens": 3499,
+      "result": {
+        "command": "node --test --test-reporter=tap cases.mjs",
+        "at": "2026-12-16T14:26:15.554Z",
+        "ms": 324,
+        "exit": 0,
+        "tests": [
+          {
+            "id": 1,
+            "name": "shares concurrent reads and caches undefined",
+            "pass": true
+          },
+          {
+            "id": 2,
+            "name": "a rejected load can be retried",
+            "pass": true
+          },
+          {
+            "id": 3,
+            "name": "old request resolves while replacement is pending",
+            "pass": true
+          },
+          {
+            "id": 4,
+            "name": "old request rejects while replacement is pending",
+            "pass": true
+          },
+          {
+            "id": 5,
+            "name": "old completion cannot overwrite a newer cached value",
+            "pass": true
+          },
+          {
+            "id": 6,
+            "name": "invalidation leaves another key in flight",
+            "pass": true
+          },
+          {
+            "id": 7,
+            "name": "a detached completion cannot populate an empty cache",
+            "pass": true
+          }
+        ],
+        "fingerprint": "c4a313511f3a0f89811cf24e710dfdc9bc56dc8a5ac1fdb6a965dddfffc5e77c"
+      }
+    }
+  ],
+  "base": {
+    "command": "node --test --test-reporter=tap cases.mjs",
+    "at": "2026-12-16T14:25:15.544Z",
+    "ms": 334,
+    "exit": 1,
+    "tests": [
+      {
+        "id": 1,
+        "name": "shares concurrent reads and caches undefined",
+        "pass": true
+      },
+      {
+        "id": 2,
+        "name": "a rejected load can be retried",
+        "pass": true
+      },
+      {
+        "id": 3,
+        "name": "old request resolves while replacement is pending",
+        "pass": false
+      },
+      {
+        "id": 4,
+        "name": "old request rejects while replacement is pending",
+        "pass": false
+      },
+      {
+        "id": 5,
+        "name": "old completion cannot overwrite a newer cached value",
+        "pass": false
+      },
+      {
+        "id": 6,
+        "name": "invalidation leaves another key in flight",
+        "pass": true
+      },
+      {
+        "id": 7,
+        "name": "a detached completion cannot populate an empty cache",
+        "pass": false
+      }
+    ],
+    "fingerprint": "dae3a427c2de7e0985b9c26069b5ba17f061b0447e6755184f7b1ee8dc722116"
+  },
+  "version": "1.19.6",
+  "session": "ses_d80c1a924ffe4xoLambnFfoeXt"
+}

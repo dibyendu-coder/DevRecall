@@ -1,0 +1,1 @@
+Fix the per-key asynchronous cache so the supplied Node tests pass. Concurrent reads in one generation should share a load. Invalidation starts a new generation for future callers. Each existing caller should still receive its own generation's outcome. Failed loads can be retried. Preserve the API and the test suite.

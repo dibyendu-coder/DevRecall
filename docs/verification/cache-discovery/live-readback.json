@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-17T04:18:01.159Z",
+  "scope": {
+    "connectivity": "verified",
+    "space": "devrecall_project",
+    "restricted": true
+  },
+  "recordId": "DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7",
+  "digest": "1cc6b71d5f66a93ad9880e284d4b2eae306263b21a814b6adc2d9517b2fe9fea",
+  "sourceId": "a1584d640f2a4d88a4ddcb7bacc32cf4",
+  "processing": "learned",
+  "revision": "48ce420eb787b2f74aa818ba13979fec13ea90e88d96f5b634f3c726a454b399",
+  "exactFieldAndProvenanceMatch": true,
+  "receiptMatch": true,
+  "restagedExactAuditedPreview": true
+}

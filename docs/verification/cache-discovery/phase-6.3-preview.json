@@ -1,0 +1,188 @@
+{
+  "digest": "1cc6b71d5f66a93ad9880e284d4b2eae306263b21a814b6adc2d9517b2fe9fea",
+  "preview": {
+    "action": "create",
+    "record": {
+      "version": 1,
+      "description": "Cache invalidation during a pending load can return stale data",
+      "provenance": {
+        "recordId": "DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7",
+        "projectId": "devrecall_project",
+        "taskId": "controlled-cache-invalidation",
+        "symptomFingerprint": "cache-invalidation",
+        "agent": {
+          "client": "devrecall-runner",
+          "sessionId": "2dac7429-9643-446f-8184-888779e6826e"
+        },
+        "recordedAt": "2026-12-17T04:01:49.551Z",
+        "baseRevision": "dae3a427c2de7e0985b9c26069b5ba17f061b0447e6755184f7b1ee8dc722116",
+        "relatedRecordIds": []
+      },
+      "approval": "approved",
+      "failedApproaches": [
+        {
+          "id": "detach",
+          "approach": "Detach the pending request on invalidation alone",
+          "expected": "Preserve generation boundaries and same-key deduplication",
+          "observed": "Failed cache cases 3, 4, 5, 7",
+          "testId": "cache-invalidation",
+          "exitCode": 1,
+          "diffDigest": "ca7a70095839e7062146d253cc4287289ba9b2d7f863090a9d00ed16499d0ae3"
+        },
+        {
+          "id": "generation",
+          "approach": "Guard completion with a generation counter while retaining pending reads",
+          "expected": "Preserve generation boundaries and same-key deduplication",
+          "observed": "Failed cache cases 3, 4, 5",
+          "testId": "cache-invalidation",
+          "exitCode": 1,
+          "diffDigest": "b1c24cc70864f8770c8287398a4e5f6b066b8e44f16b6f52c8de1421e10f85ea"
+        }
+      ],
+      "evidence": [],
+      "handoff": {
+        "done": [
+          "Ran two controlled changes and reproduced the OpenCode discovery fix with the frozen suite."
+        ],
+        "next": [
+          "Evaluate both prior approaches with DevRecall and rerun the seven cases in a clean snapshot."
+        ],
+        "broken": [],
+        "activeRecordIds": [
+          "DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7"
+        ],
+        "targetRevision": "dae3a427c2de7e0985b9c26069b5ba17f061b0447e6755184f7b1ee8dc722116"
+      },
+      "kind": "engineering",
+      "decisions": [
+        {
+          "choice": "Detach the pending request on invalidation alone",
+          "reason": "A new read can start, but an old completion still publishes stale data and can clear a replacement request.",
+          "revisitWhen": "Cache invalidation semantics change"
+        },
+        {
+          "choice": "Guard completion with a generation counter while retaining pending reads",
+          "reason": "Old completions cannot publish, but future callers still join an invalidated pending request.",
+          "revisitWhen": "Cache invalidation semantics change"
+        }
+      ],
+      "successfulFix": "Advance the key generation, detach pending reads, and guard publication and cleanup by request identity",
+      "context": {
+        "revision": "dae3a427c2de7e0985b9c26069b5ba17f061b0447e6755184f7b1ee8dc722116",
+        "files": [
+          "cache.mjs"
+        ],
+        "component": "async-cache",
+        "framework": "Node",
+        "dependencies": {
+          "node": "v22.17.0"
+        },
+        "environment": "win32-x64"
+      },
+      "verification": {
+        "origin": "controlled-node-snapshots",
+        "rootCause": "Invalidation clears cached values but leaves pending reads eligible to satisfy future callers. Old completions also write or clear state without checking ownership.",
+        "runs": [
+          {
+            "kind": "execution",
+            "testId": "cache-invalidation",
+            "runnerVersion": "v22.17.0",
+            "harnessDigest": "572334a663effb2b6f5a3f0e7b524ab6158bc456194116763fe9a067575e5814",
+            "evidenceDigest": "8d8dfe2e70877701294a9fbcee0904f637121ca35dfc5aca867d42f0cc865d84",
+            "run": {
+              "runId": "71fea307-4fff-4b69-bdbe-102d7475e5d0",
+              "revision": "dae3a427c2de7e0985b9c26069b5ba17f061b0447e6755184f7b1ee8dc722116",
+              "exitCode": 1,
+              "target": "failed",
+              "passed": 3,
+              "failed": 4
+            },
+            "command": "node --test --test-reporter tap cases.mjs",
+            "timestamp": "2026-12-17T04:01:44.059Z",
+            "summary": "Failed cache cases 3, 4, 5, 7",
+            "candidate": "base",
+            "approach": "Keep pending reads across invalidation",
+            "failedCases": [
+              3,
+              4,
+              5,
+              7
+            ]
+          },
+          {
+            "kind": "execution",
+            "testId": "cache-invalidation",
+            "runnerVersion": "v22.17.0",
+            "harnessDigest": "572334a663effb2b6f5a3f0e7b524ab6158bc456194116763fe9a067575e5814",
+            "evidenceDigest": "ec13cae1cff0553dd40ccfbdfb73b1a635d8d44a3ee330af70875b1a365c6350",
+            "run": {
+              "runId": "d9fa8242-6b56-4074-be47-cf812bcd20ca",
+              "revision": "e59d08f61756c319ebf30359febbeffe5387a5448ebad1ef8586928e1de10b4d",
+              "exitCode": 1,
+              "target": "failed",
+              "passed": 3,
+              "failed": 4
+            },
+            "command": "node --test --test-reporter tap cases.mjs",
+            "timestamp": "2026-12-17T04:01:45.447Z",
+            "summary": "Failed cache cases 3, 4, 5, 7",
+            "candidate": "attempt",
+            "approach": "Detach the pending request on invalidation alone",
+            "failedCases": [
+              3,
+              4,
+              5,
+              7
+            ]
+          },
+          {
+            "kind": "execution",
+            "testId": "cache-invalidation",
+            "runnerVersion": "v22.17.0",
+            "harnessDigest": "572334a663effb2b6f5a3f0e7b524ab6158bc456194116763fe9a067575e5814",
+            "evidenceDigest": "e8d62ec135e80d2364bbbfcf800d5d413280c20d4e1a1f95b15a3ed94b5b0113",
+            "run": {
+              "runId": "b5cbbe59-8f9e-49bf-934e-c8bf8e3d7727",
+              "revision": "18f3c77c0cb43d9c46d3b2eb13e9a056443dfc1a48ee116a62979fc053d7dd06",
+              "exitCode": 1,
+              "target": "failed",
+              "passed": 4,
+              "failed": 3
+            },
+            "command": "node --test --test-reporter tap cases.mjs",
+            "timestamp": "2026-12-17T04:01:46.944Z",
+            "summary": "Failed cache cases 3, 4, 5",
+            "candidate": "attempt",
+            "approach": "Guard completion with a generation counter while retaining pending reads",
+            "failedCases": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "kind": "execution",
+            "testId": "cache-invalidation",
+            "runnerVersion": "v22.17.0",
+            "harnessDigest": "572334a663effb2b6f5a3f0e7b524ab6158bc456194116763fe9a067575e5814",
+            "evidenceDigest": "75994f7918f537fc0084d5ce7226401d2faea034083c8ab27ef37122cbeee043",
+            "run": {
+              "runId": "26903969-f8fc-4cd5-8ffc-794823cbdb93",
+              "revision": "c4a313511f3a0f89811cf24e710dfdc9bc56dc8a5ac1fdb6a965dddfffc5e77c",
+              "exitCode": 0,
+              "target": "passed",
+              "passed": 7,
+              "failed": 0
+            },
+            "command": "node --test --test-reporter tap cases.mjs",
+            "timestamp": "2026-12-17T04:01:48.215Z",
+            "summary": "All seven cache cases passed",
+            "candidate": "solution",
+            "approach": "Advance the key generation, detach pending reads, and guard publication and cleanup by request identity",
+            "failedCases": []
+          }
+        ]
+      }
+    }
+  }
+}

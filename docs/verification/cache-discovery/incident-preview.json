@@ -1,0 +1,49 @@
+{
+  "incidentId": "DR-2613e0f0-0b64-4575-a6ca-70227b3eb8db",
+  "project": "devrecall_project",
+  "description": "Invalidation during an asynchronous load can return stale data or interfere with a replacement request.",
+  "origin": {
+    "client": "opencode",
+    "session": "ses_d80c1a924ffe4xoLambnFfoeXt",
+    "model": "openai/gpt-5.6-sol",
+    "node": "v22.17.0"
+  },
+  "failedApproaches": [],
+  "successfulFix": "Advance the key generation at invalidation. Detach the pending request and guard publication and cleanup by current request identity.",
+  "tests": {
+    "command": "node --test --test-reporter=tap cases.mjs",
+    "harnessDigest": "572334a663effb2b6f5a3f0e7b524ab6158bc456194116763fe9a067575e5814",
+    "base": {
+      "at": "2026-12-16T14:25:15.544Z",
+      "exit": 1,
+      "passed": 3,
+      "total": 7,
+      "revision": "dae3a427c2de7e0985b9c26069b5ba17f061b0447e6755184f7b1ee8dc722116",
+      "failedCases": [
+        3,
+        4,
+        5,
+        7
+      ]
+    },
+    "submission": {
+      "at": "2026-12-16T14:26:15.554Z",
+      "exit": 0,
+      "passed": 7,
+      "total": 7,
+      "revision": "c4a313511f3a0f89811cf24e710dfdc9bc56dc8a5ac1fdb6a965dddfffc5e77c",
+      "failedCases": []
+    }
+  },
+  "handoff": {
+    "done": [
+      "Confirmed the supplied regression and tested one successful change."
+    ],
+    "next": [
+      "Independently retrieve this incident and validate a fresh implementation on the frozen suite."
+    ],
+    "broken": [
+      "No failed candidate submissions were observed for this scenario."
+    ]
+  }
+}

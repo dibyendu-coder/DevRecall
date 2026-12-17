@@ -1,0 +1,147 @@
+{
+  "id": "df6b0d05-ee40-4857-aa85-2bcc2d0ec0b2",
+  "scenario": "Zero-delay fallback",
+  "model": "openai/gpt-5.6-sol",
+  "node": "v22.17.0",
+  "platform": "win32-x64",
+  "taskDigest": "fef5e9cf618b20112578191d90414b33318f7fd2edccc27219cf40c9ab364007",
+  "base": "1b6db49a86781f4c70515df95d27fed2caa1bcde60a9be62aa0793efa5add7c4",
+  "runs": [
+    {
+      "arm": "baseline",
+      "startedAt": "2026-12-16T13:55:58.323Z",
+      "tests": [
+        {
+          "stage": "initial",
+          "startedAt": "2026-12-16T13:55:58.327Z",
+          "elapsedMs": 310,
+          "revision": "1b6db49a86781f4c70515df95d27fed2caa1bcde60a9be62aa0793efa5add7c4",
+          "exit": 1,
+          "passed": 2,
+          "failedCases": [
+            0,
+            3
+          ]
+        },
+        {
+          "stage": "candidate",
+          "startedAt": "2026-12-16T13:56:07.278Z",
+          "elapsedMs": 254,
+          "revision": "0e05c072310ecfb536df0ec5c28d92ce45a9b2d0b33b89669d58c68fc81232d9",
+          "exit": 0,
+          "passed": 4,
+          "failedCases": []
+        },
+        {
+          "stage": "final",
+          "startedAt": "2026-12-16T13:56:07.537Z",
+          "elapsedMs": 262,
+          "revision": "0e05c072310ecfb536df0ec5c28d92ce45a9b2d0b33b89669d58c68fc81232d9",
+          "exit": 0,
+          "passed": 4,
+          "failedCases": []
+        }
+      ],
+      "agent": {
+        "session": "ses_d80dc8670ffegflQYCjhFvfpmK",
+        "promptDigest": "fef5e9cf618b20112578191d90414b33318f7fd2edccc27219cf40c9ab364007",
+        "toolCalls": 0,
+        "tokens": 2262,
+        "events": [
+          {
+            "type": "step_start",
+            "timestamp": 1797429364989
+          },
+          {
+            "type": "text",
+            "timestamp": 1797429367134
+          },
+          {
+            "type": "step_finish",
+            "timestamp": 1797429367134
+          }
+        ],
+        "answerDigest": "eb9c9a1bb878dce11a3cb1844fd94aa3a6aef54f0cbb374ca3a93a92a9f11801"
+      },
+      "memory": null,
+      "solved": true,
+      "version": "1.19.6",
+      "changed": 1,
+      "failed": 0,
+      "repeated": 0,
+      "elapsedMs": 9481,
+      "finishedAt": "2026-12-16T13:56:07.804Z"
+    },
+    {
+      "arm": "assisted",
+      "startedAt": "2026-12-16T13:56:11.688Z",
+      "tests": [
+        {
+          "stage": "initial",
+          "startedAt": "2026-12-16T13:56:11.692Z",
+          "elapsedMs": 450,
+          "revision": "1b6db49a86781f4c70515df95d27fed2caa1bcde60a9be62aa0793efa5add7c4",
+          "exit": 1,
+          "passed": 2,
+          "failedCases": [
+            0,
+            3
+          ]
+        },
+        {
+          "stage": "candidate",
+          "startedAt": "2026-12-16T13:56:21.593Z",
+          "elapsedMs": 240,
+          "revision": "32be5606cfc53306b9b74cb74c054184cb57456da816d6761774ffa2944bcf88",
+          "exit": 0,
+          "passed": 4,
+          "failedCases": []
+        },
+        {
+          "stage": "final",
+          "startedAt": "2026-12-16T13:56:21.837Z",
+          "elapsedMs": 250,
+          "revision": "32be5606cfc53306b9b74cb74c054184cb57456da816d6761774ffa2944bcf88",
+          "exit": 0,
+          "passed": 4,
+          "failedCases": []
+        }
+      ],
+      "agent": {
+        "session": "ses_d80dc4bd1ffe5X612dLdl7P2Y6",
+        "promptDigest": "2b430c390611973f8a39e4a9364eb271a14451c21b6e163251ccc78a30f29f40",
+        "toolCalls": 0,
+        "tokens": 2289,
+        "events": [
+          {
+            "type": "step_start",
+            "timestamp": 1797429380176
+          },
+          {
+            "type": "text",
+            "timestamp": 1797429381434
+          },
+          {
+            "type": "step_finish",
+            "timestamp": 1797429381434
+          }
+        ],
+        "answerDigest": "c52026ffb4eae6cf460accaf32ab0394c1c955fdeab56332828d18d716afc65a"
+      },
+      "memory": {
+        "source": "a1b426346ac040a59084aa0d96e14a88",
+        "incident": "DR-d8e0bbfb-7439-496d-aea6-b7a83e185582",
+        "revision": "ba4be41efc61064d9c90f92f886901838c8d882601a1368a89e047de44a9b665",
+        "firewall": "BLOCK",
+        "elapsedMs": 1547
+      },
+      "solved": true,
+      "version": "1.19.6",
+      "changed": 1,
+      "failed": 0,
+      "repeated": 0,
+      "elapsedMs": 10404,
+      "finishedAt": "2026-12-16T13:56:22.091Z"
+    }
+  ]
+}

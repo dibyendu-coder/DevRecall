@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-17T15:17:48.806Z",
+  "status": "learned",
+  "recordId": "HO-f46f2d15-0e16-4da0-8a64-fae2886c1498",
+  "sourceId": "fa969782d78f459b82cee01a11424656",
+  "revision": "23ac7ea90bc5b0da24b050dc8a7ef4a0871b72c6afc50c71c79f0a6cc37c89f1",
+  "digest": "b73b56ae17696d3609ba0ba367933d8f6fc14b7134e7a61a367a5cf44c782937",
+  "scope": {
+    "connectivity": "verified",
+    "space": "devrecall_project",
+    "restricted": true
+  },
+  "exactPayloadAndProvenanceMatch": true,
+  "incident": {
+    "recordId": "DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7",
+    "sourceId": "a1584d640f2a4d88a4ddcb7bacc32cf4",
+    "revision": "48ce420eb787b2f74aa818ba13979fec13ea90e88d96f5b634f3c726a454b399"
+  },
+  "previousRecordsUnchanged": [
+    {
+      "recordId": "DR-d8e0bbfb-7439-496d-aea6-b7a83e185582",
+      "sourceId": "a1b426346ac040a59084aa0d96e14a88",
+      "revision": "ba4be41efc61064d9c90f92f886901838c8d882601a1368a89e047de44a9b665"
+    },
+    {
+      "recordId": "HO-15f7016c-03d8-452d-82db-86baa6216707",
+      "sourceId": "9da7f5e16a584c668433939940982e7a",
+      "revision": "6c43d4e188fbb006bfd4f98f3223237bc98b1d5d0fe78f3e6148afe215ffa140"
+    },
+    {
+      "recordId": "HO-0a050187-4b0b-47dd-be29-a0e1747ca075",
+      "sourceId": "17f6977e04fc42269c075b3973e825f9",
+      "revision": "e669baa4b3b0f1db045a522d1786d9d5263e34a6fcfbe6680bb651dba43bfcab"
+    },
+    {
+      "recordId": "DR-29ee3b6a-3a9c-4a7e-9d6f-4162e81f80d7",
+      "sourceId": "a1584d640f2a4d88a4ddcb7bacc32cf4",
+      "revision": "48ce420eb787b2f74aa818ba13979fec13ea90e88d96f5b634f3c726a454b399"
+    }
+  ],
+  "originalBenchmarkStepsSaved": [
+    0,
+    0
+  ]
+}

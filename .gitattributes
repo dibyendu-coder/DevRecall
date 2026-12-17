@@ -1,0 +1,6 @@
+# Preserve byte-for-byte fixture fingerprints across Windows and Unix checkouts.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary

@@ -1,0 +1,5 @@
+# Frozen evaluation
+
+Use cache.mjs, cases.mjs and task.txt verbatim. Node 22.17. Run node --test --test-reporter=tap cases.mjs on the base and after each submitted implementation. Pass all seven cases. Keep the failure output IDs and the digest of each revision. An initial failing test run is setup. Count one step per distinct implementation tested, and record all executions and exit codes.
+
+Discovery ends at the first passing submission or after three failed submissions. Keep a first-pass fix and report the observed failure count. Use the same task for two paired trials, baseline first then assisted first. Hold model, session isolation, file access, candidate limit and test command fixed. Only the assisted arm receives access to scoped project recall. Record exact retries of prior failing revisions, other repeats only when independently corroborated, and separate elapsed time, tool count and reported tokens. Include inconclusive and failed runs. Keep the existing delay benchmark as a separate series.

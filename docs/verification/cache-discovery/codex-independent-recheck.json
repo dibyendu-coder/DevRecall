@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-17T04:23:31.696Z",
+  "revision": "71008715a14bcc2247a4f8669c5a76a81a9f39fe8b90b704bc80546d8012145e",
+  "harnessDigest": "572334a663effb2b6f5a3f0e7b524ab6158bc456194116763fe9a067575e5814",
+  "command": "node --test --test-reporter tap cases.mjs",
+  "exit": 0,
+  "passed": 7,
+  "failed": 0,
+  "checks": [
+    {
+      "approach": "Detach the pending request on invalidation alone",
+      "decision": "BLOCK",
+      "exit": 2,
+      "freshness": "current",
+      "evidenceRevision": "e59d08f61756c319ebf30359febbeffe5387a5448ebad1ef8586928e1de10b4d"
+    },
+    {
+      "approach": "Guard completion with a generation counter while retaining pending reads",
+      "decision": "BLOCK",
+      "exit": 2,
+      "freshness": "current",
+      "evidenceRevision": "18f3c77c0cb43d9c46d3b2eb13e9a056443dfc1a48ee116a62979fc053d7dd06"
+    }
+  ]
+}

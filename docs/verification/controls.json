@@ -1,0 +1,86 @@
+[
+  {
+    "name": "boundary",
+    "attempt": {
+      "id": "9853ec74-4d73-43e2-b02b-de2ff239b240",
+      "startedAt": "2026-12-16T13:58:23.534Z",
+      "elapsedMs": 205,
+      "revision": "87739619e9da0f094e2f7e15af4cec54aecf4ab5aadd4562029d6ff29d5ceb16",
+      "harness": "a4ce3ec7731cfd6f2ba230a9ff1c13d13463b662909650a9993fcbf1aefe7df2",
+      "exit": 1,
+      "passed": 4,
+      "failed": 1
+    },
+    "receipt": {
+      "project": "devrecall_project",
+      "origin": "local-node-test",
+      "node": "v22.17.0",
+      "source": "subject.mjs",
+      "test": "cases.mjs",
+      "command": "node --test --test-reporter=tap --experimental-test-isolation=none cases.mjs",
+      "red": {
+        "id": "c96be213-72ed-4f83-87ac-51a22350335f",
+        "startedAt": "2026-12-16T13:58:23.766Z",
+        "elapsedMs": 180,
+        "revision": "42fd26bbc0e7142ec57023db240e5134408577392a79ad2a1dd6d76b4932a784",
+        "harness": "a4ce3ec7731cfd6f2ba230a9ff1c13d13463b662909650a9993fcbf1aefe7df2",
+        "exit": 1,
+        "passed": 2,
+        "failed": 3
+      },
+      "green": {
+        "id": "808dc155-a580-4980-af61-a2d9239abd71",
+        "startedAt": "2026-12-16T13:58:23.957Z",
+        "elapsedMs": 212,
+        "revision": "9af3c74996c84a05b3b3c74674c371d1a3203cfe57eeb376e244362037e7bad6",
+        "harness": "a4ce3ec7731cfd6f2ba230a9ff1c13d13463b662909650a9993fcbf1aefe7df2",
+        "exit": 0,
+        "passed": 5,
+        "failed": 0
+      },
+      "digest": "f469519c53f945fd96c02b6ec170692a56ede122ec2aa7c6f20591b14889cf06"
+    }
+  },
+  {
+    "name": "retry",
+    "attempt": {
+      "id": "411eeabd-a7ba-439b-926d-aec07391afb6",
+      "startedAt": "2026-12-16T13:58:24.232Z",
+      "elapsedMs": 197,
+      "revision": "31ccd7ca826030fc63dfd3159bf688c1cd9de0a8ce747b28cc0f0b424f75df77",
+      "harness": "f388214e1ac3027a33fbd9958bfc7db15d05feea720480e76b91efffb8ce4a27",
+      "exit": 1,
+      "passed": 2,
+      "failed": 3
+    },
+    "receipt": {
+      "project": "devrecall_project",
+      "origin": "local-node-test",
+      "node": "v22.17.0",
+      "source": "subject.mjs",
+      "test": "cases.mjs",
+      "command": "node --test --test-reporter=tap --experimental-test-isolation=none cases.mjs",
+      "red": {
+        "id": "070206b3-41b7-4148-8a24-0c2aa53d84ee",
+        "startedAt": "2026-12-16T13:58:24.439Z",
+        "elapsedMs": 196,
+        "revision": "bbfd8d06743d725a8f4b40a5100d1fc976009a2639ac850775e471d2a6842183",
+        "harness": "f388214e1ac3027a33fbd9958bfc7db15d05feea720480e76b91efffb8ce4a27",
+        "exit": 1,
+        "passed": 2,
+        "failed": 3
+      },
+      "green": {
+        "id": "ee310e16-6332-4e17-bfe1-237488d559bd",
+        "startedAt": "2026-12-16T13:58:24.644Z",
+        "elapsedMs": 216,
+        "revision": "50b866be9c303c480e078adc8b8ba35bed6ff3fde252b68f617b9c21cfac48e8",
+        "harness": "f388214e1ac3027a33fbd9958bfc7db15d05feea720480e76b91efffb8ce4a27",
+        "exit": 0,
+        "passed": 5,
+        "failed": 0
+      },
+      "digest": "2bb123cdb1a7d1f1a8bf4154800d0075228f522e681be005ade4b06d7b4c7940"
+    }
+  }
+]

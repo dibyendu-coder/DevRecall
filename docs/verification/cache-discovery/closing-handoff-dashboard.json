@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-17T15:18:30.928Z",
+  "recordId": "HO-f46f2d15-0e16-4da0-8a64-fae2886c1498",
+  "sourceId": "fa969782d78f459b82cee01a11424656",
+  "timeline": true,
+  "detail": true,
+  "incidentCitation": true,
+  "frontend": "loopback",
+  "api": "loopback",
+  "writesDisabled": true,
+  "displayedFreshness": "unknown"
+}

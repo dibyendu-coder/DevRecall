@@ -120,7 +120,7 @@ Build, type checking and the automated tests work without a live Geniffy key. Th
 - [x] Geniffy is used in the core flow, with links to the files above
 - [x] The demo video and the slides (PDF) are linked
 - [x] `.env.example` is included and contains no credentials
-- [ ] The developer feedback form is submitted
+- [x] The developer feedback form is submitted
 
 ---
 

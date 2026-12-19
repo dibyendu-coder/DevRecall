@@ -1,5 +1,11 @@
 # DevRecall · 16 December 2026
 
+**Phase 8.5 ready for recording approval.** The loopback dashboard and API are running with writes disabled. Restricted Geniffy read-back confirmed the learned cache incident and closing handoff. The isolated recording copy matches the original fixture hashes, and MXC passed a sandbox preflight. See the [recording guide](docs/demo/final-recording-guide.md) and [three-minute narration](docs/demo/final-video-script.md).
+
+- Done — Prepared the read-only recording environment and archived fallback.
+- Next — Await approval, then capture the fresh replay and edit the submission video.
+- Broken — No setup blocker observed. The fresh model turn is pending, and the video is still unrecorded.
+
 **Phase 8.2 publication preparation.** Local Git is initialized on `main`. The public package includes the application source, test fixtures, sanitized verification records and submission materials. Line-ending attributes preserve fixture fingerprints on evaluator checkouts. The proposed initial commit awaits owner approval. The demo video URL, slides PDF and public repository URL remain pending.
 
 - Done — Prepared and staged the public distribution files.

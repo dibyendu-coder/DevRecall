@@ -112,7 +112,7 @@ Build, type checking and the automated tests work without a live Geniffy key. Th
 
 | Name | Role | GitHub |
 | --- | --- | --- |
-| Dibyendu Chatterjee | Solo Developer | [dibyendu-coder](https://github.com/dibyendu-coder) |
+| SoloStack | Solo Developer | [dibyendu-coder](https://github.com/dibyendu-coder) |
 
 ## Submission checklist
 

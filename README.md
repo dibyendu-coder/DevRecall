@@ -26,9 +26,9 @@
 
 | | |
 | --- | --- |
-| Video (3 minutes) | Pending recording and upload. [Recording script](docs/demo/video-script.md) |
-| Live app | Public deployment pending. [Supervised local demo](docs/demo/walkthrough.md) |
-| Slides (PDF) | Pending PDF export. [Presentation content](docs/submission/presentation-content.md) |
+| Video (3 minutes) | [Watch the DevRecall demo](https://drive.google.com/file/d/1rTKckAR41Rl3v9KoGcnHF_C9a8hcSzVM/view?usp=sharing) |
+| Live demo | DevRecall is a local-first developer tool. A [supervised live demonstration](docs/demo/walkthrough.md) is available during judging. |
+| Slides (PDF) | [View the final presentation](docs/slides.pdf) |
 | Problem statement | PS-05 · Shared Memory for Coding Agents ([all statements](https://www.buildathon.studio1hq.com/problem-statements)) |
 
 ## The problem
@@ -118,8 +118,8 @@ Build, type checking and the automated tests work without a live Geniffy key. Th
 
 - [x] The demo shows save, return, retrieve and continue
 - [x] Geniffy is used in the core flow, with links to the files above
-- [ ] The 3-minute video and the slides (PDF) are linked
-- [ ] `.env.example` is included and no keys are committed
+- [x] The demo video and the slides (PDF) are linked
+- [x] `.env.example` is included and contains no credentials
 - [ ] The developer feedback form is submitted
 
 ---

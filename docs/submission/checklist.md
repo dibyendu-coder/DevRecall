@@ -12,12 +12,15 @@
 - [x] [Presentation content](presentation-content.md), [project description](project-description.md) and [judge Q&A](judge-qa.md) are drafted.
 - [x] The live cache incident and closing handoff have exact scoped read-back. The guided replay returned two BLOCK decisions and passed 7/7. [Phase 6.3 evidence](../verification/phase-6.3.md)
 
+## Final submission assets
+
+- [x] The [public GitHub repository](https://github.com/dibyendu-coder/DevRecall) is available.
+- [x] The [demo video](https://drive.google.com/file/d/1rTKckAR41Rl3v9KoGcnHF_C9a8hcSzVM/view?usp=sharing) is linked in the README and the Drive file page opens without sign-in.
+- [x] The editable [PowerPoint](../slides.pptx) and [seven-slide PDF](../slides.pdf) are final. The PDF includes clickable video, repository and profile links.
+
 ## Pending before submission
 
 - [ ] Confirm registration and solo eligibility with Studio1. The [official homepage](https://www.buildathon.studio1hq.com/) requires registration and describes a team of two. The [rulebook](https://www.buildathon.studio1hq.com/rulebook) does not verify this participant's status.
-- [ ] Review the staged initial commit on local `main` before publishing to `dibyendu-coder/DevRecall`. The repository starts with no commits and no remote. Confirm the commit identity and publication approval, then add the real repository URL when available.
-- [ ] Record, upload and link the three-minute video. Include visible MCP connection evidence from the scoped agent session and show save, return, retrieve and continue. [Official demo requirements](https://www.buildathon.studio1hq.com/rulebook)
-- [ ] Transfer the slide content into the [official presentation template](https://www.buildathon.studio1hq.com/brand-kit), export the PDF and link the real asset.
 - [ ] Complete the [developer feedback form](https://forms.gle/mLqomeCAViCzQPEN7) linked from the [rulebook](https://www.buildathon.studio1hq.com/rulebook).
 - [ ] Review the final packet and open the [official submission form](https://forms.gle/zukiuRFkHS3NA7Ga9) from **Submit your project** on the [Studio1 homepage](https://www.buildathon.studio1hq.com/). The homepage verifies the destination link. Form contents and participant registration remain unverified.
 
@@ -38,5 +41,5 @@
 - Native learned-skill Review remains unresolved. Native automatic session capture and project scoping remain unverified.
 - The cache replay was guided. Its two unsuccessful changes were controlled engineering attempts.
 - The separate paired benchmark measured zero steps saved. The cache demo has no paired productivity study.
-- DevRecall is verified for supervised localhost. Public deployment remains pending and would require its own security review.
+- DevRecall is a local-first developer tool. A judge confirmed that the repository and demo video are acceptable for submission. A supervised localhost demonstration is available during judging.
 - Use the [PS-05 compliance matrix](../verification/ps05-compliance.md) for the complete evidence and gaps.

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { demoId, projectId, recordPath, request, errorMessage, useData, short, time, label, handoffMarkdown,
-  type Context, type Fix, type Finding, type Guidance, type HandoffList, type IncidentList, type Resume, type Source } from './data.js';
+  type Context, type Finding, type Guidance, type HandoffList, type IncidentList, type Resume, type Source } from './data.js';
 import { Copy, Evidence, FixDetails, KeyValue, Panel, Pill, SourceLine, State } from './ui.js';
 
 type Feed<T> = { data?: T; error?: string };
@@ -208,10 +208,19 @@ export function Firewall({demo,recordId}:{demo:boolean;recordId?:string}) {
     </div>
   </>;
 }
-function Decision({data}:{data:Guidance}) {
+function ConflictSources({data}:{data:Guidance}) {
+  if (!data.conflictSources?.length) return null;
+  return <div className="stack"><h4>Sources to review</h4>
+    {data.conflictSources.map(({recordId,sourceId}) =>
+      <div key={recordId+'/'+sourceId}><a href={'#memory/'+recordId}>{short(recordId)}</a> · <code>{short(sourceId)}</code></div>)}
+  </div>;
+}
+
+export function Decision({data}:{data:Guidance}) {
   const tone=data.outcome==='BLOCK'?'red':data.outcome==='WARN'||data.outcome==='UNKNOWN'?'amber':'green';
   return <div className="panel-body stack" role="status">
     <div className={'decision '+tone}><span>Firewall decision</span><strong>{data.outcome}</strong><small>{data.reason ? errorMessage(new Error(data.reason)) : data.coverage}</small></div>
+    <ConflictSources data={data}/>
     {data.findings?.map((f,i)=><FindingDetails key={f.sourceId+i} finding={f}/>)}
   </div>;
 }
@@ -230,30 +239,29 @@ export function Fixes() {
   const source=useData<Source>(recordPath(demoId));
   const context=useData<Context>('/memory/demo-context');
   const [problem,setProblem]=useState('');
-  const [state,setState]=useState<{fixes?:Fix[];error?:string;busy?:boolean}>({busy:true});
+  const [state,setState]=useState<{data?:Guidance;error?:string}>({});
   const demoProblem=source.data?.record.description;
   useEffect(()=>{
     if(!demoProblem||!context.data)return;
     const controller=new AbortController();
     setProblem(demoProblem);
     request<Guidance>('/memory/fixes',{projectId,problem:demoProblem,context:context.data},controller.signal)
-      .then(data=>{if(!controller.signal.aborted)setState({fixes:data.fixes,error:data.reason ? errorMessage(new Error(data.reason)) : undefined});},
+      .then(data=>{if(!controller.signal.aborted)setState({data});},
         error=>{if(!controller.signal.aborted)setState({error:errorMessage(error)});});
     return ()=>controller.abort();
   },[demoProblem,context.data]);
   async function search(event:FormEvent) {
-    event.preventDefault();setState({busy:true});
+    event.preventDefault();setState({});
     try {const data=await request<Guidance>('/memory/fixes',{projectId,problem,context:problem===demoProblem?context.data:{}});
-      setState({fixes:data.fixes,error:data.reason?errorMessage(new Error(data.reason)):undefined});}
+      setState({data});}
     catch(err){setState({error:errorMessage(err)});}
   }
   return <>
     <PageTitle title="Verified Fixes" description="Inspect the execution evidence behind each recommendation."/>
     <form className="searchbar" onSubmit={search}><label className="search-field"><span aria-hidden="true">⌕</span>
       <input required minLength={2} maxLength={260} aria-label="Search fixes by problem" value={problem} onChange={e=>setProblem(e.target.value)} placeholder="Search fixes by problem…"/></label><button className="secondary">Search</button></form>
-    <Panel title="Fix evidence">{state.error||source.error||context.error ? <State error={state.error||source.error||context.error}/> :
-      state.busy ? <State/> : state.fixes?.length ? state.fixes.map(f=><FixDetails key={f.sourceId} fix={f}/>) :
-      <State empty="No relevant recorded fixes. Try a different problem description."/>}</Panel>
+    <Panel title="Fix evidence">{state.data ? <FixResults data={state.data}/> :
+      <State error={state.error||source.error||context.error}/>}</Panel>
     <Panel className="section-gap" title="Local repository receipts" action={<Pill>Local trust only</Pill>}>
       {!receipts.data ? <State error={receipts.error}/> : !receipts.data.length ?
         <State empty="No approved repository receipts on this computer."/> :
@@ -266,6 +274,18 @@ export function Fixes() {
             <Copy compact name="Copy local receipt digest" value={r.digest}/></div>
         </div>)}
     </Panel>
+  </>;
+}
+
+export function FixResults({data}:{data:Guidance}) {
+  if (data.reason) return <State error={errorMessage(new Error(data.reason))}/>;
+  return <>
+    {data.coverage && <div className="panel-body" role="status">
+      {data.outcome !== 'RETRIEVED' && <strong>{data.outcome} </strong>}{data.coverage}
+      <ConflictSources data={data}/>
+    </div>}
+    {data.fixes?.length ? data.fixes.map(f=><FixDetails key={f.sourceId} fix={f}/>) :
+      data.outcome === 'RETRIEVED' && <State empty="No relevant recorded fixes. Try a different problem description."/>}
   </>;
 }
 
@@ -300,7 +320,7 @@ export function Handoffs({feed,selected,retry}:{feed:Feed<HandoffList>;selected?
           </div>
           <HandoffListSection title="Completed" entries={data.progress?.done}/>
           <HandoffListSection title="Failed approaches" entries={data.failedApproaches.map(f=>f.approach+' — '+f.observed)}/>
-          <HandoffListSection title="Verified fixes" entries={data.fixes.filter(f=>f.status==='verified').map(f=>f.solution)}/>
+          <HandoffListSection title="Historically verified fixes" entries={data.fixes.filter(f=>f.status==='verified').map(f=>f.solution)}/>
           <HandoffListSection title="Remaining tasks" entries={data.progress?.next}/>
           <HandoffListSection title="Blockers and risks" entries={[...(data.progress?.broken??[]),...data.risks]}/>
           <div className="callout amber"><h4>{data.actionable?'Next action':'Recorded next action'}</h4><strong>{data.suggestedNext}</strong></div>

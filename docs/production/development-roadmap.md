@@ -1,0 +1,30 @@
+# Development roadmap
+
+**Current gate: Phase 0 review.** No implementation is authorized by this audit. The ordering below delivers a usable local shell first, then brings project memory and agent automation online behind independently tested boundaries. Severity and exact source references are in the [gap register](gap-analysis.md). Each slice should be reviewable on its own and preserve the original fixtures and historical evidence.
+
+| Order | Small deliverable | Prerequisite | Independent exit test |
+| --- | --- | --- | --- |
+| 1a | Package the compiled CLI in a private local tarball. G01 | Maintainer approves Phase 0 and package boundary | Install into an empty prefix from tarball in a release test. Run help and version outside the checkout without tsx. Inspect every packed path. |
+| 1b | Add local service lifecycle and a credential-free doctor. G02 | 1a | Start from a path with spaces, diagnose a port collision, stop cleanly, restart. No remote calls or writes. |
+| 1c | Add a lockfile-based CI job and tarball smoke on each target OS. G13, G14 | 1a | Same artifact passes the smoke from three unrelated working directories on Windows, macOS and Linux. Record engine and dependency versions. |
+| 1d | Record shipped notices, account model and provider questions. G18 | Exact candidate file list from 1a | Review every included asset/license, terms and onboarding path. Exclude unapproved assets. Hold live or shared modes with unresolved provider terms. |
+| 2a | Select project via trusted local binding and read legacy v1 records. G03 | 1b | Two workspaces with identical record IDs cannot share a lookup, draft or receipt. Missing/moved/ambiguous roots prompt selection. Use a fake provider. |
+| 2b | Pair a restricted key through protected storage. G04, G13 | 2a | Verify default space, bound space and negative control before content access. Test denied, expired, wrong-scope, insecure storage and interrupted rotation on each OS. |
+| 2c | Separate local read, execution and approval authority. G15 | 1b, 2a | Read clients and browser cannot execute or confirm changes. An explicit human approval binds to the exact project/operation/digest. Exercise with synthetic data. |
+| 2d | Serve bundled UI with selected-project and empty states. G06 | 1a, 2a, 2c | Start from installed files only. Visit all seven views with empty, populated and unavailable test providers. No default demo incident lookup or Vite process. |
+| 3a | Add provider contract and bounded read recovery. G16 | 2a, 2b | Fault-injection tests distinguish empty, denied, quota, timeout, rejected metadata and missing source. Retry only eligible reads within budget. |
+| 3b | Reconcile uncertain writes and conflicting writers. G16 | 2c, 3a | Simulate crash after provider acceptance and before read-back. A restart reconciles by ID and digest. Concurrent creates/corrections cannot silently replace another author's change. |
+| 3c | Add general observations, decisions and draft-only handoffs. G07 | 2c, 3b | A project with no incidents can stage or cancel its first handoff. Exact human approval yields one write. Unverified test claims stay reported. |
+| 4a | Derive repository context and show applicability separately. G09 | 2a | Change only a lockfile, runtime, harness or dirty input. Old recommendation falls back to stale or unknown without caller-supplied context. |
+| 4b | Make matching conservative under partial or conflicting evidence. G08 | 3a, 4a | The seventh-source contradiction regression and the lexical near-miss corpus pass in either ranking order. Preserve source-linked exact matches on complete evidence. |
+| 4c | Add revision-scoped decision reversals and handoff lineage. G10 | 3c, 4a, 4b | A later scoped decision can reverse a failure after revalidation. Forks, cycles, stale citations and incomplete history require review. |
+| 4d | Add export/import of historical evidence and local re-verification. G12 | 2c, 4a | A second empty profile cannot recommend an imported receipt until its own approved supported run meets the recorded evidence contract. |
+| 5a | Provide read-only local agent tools and reversible configuration install. G05 | 2b, 2c, 3a | Discover actual schemas in each supported host version, check effective tools and restore a pre-existing user config on removal. Agent subprocesses receive no provider key. |
+| 5b | Integrate Codex lifecycle events. G11 | 3c, 4b, 5a | Fresh session receives only a task, sees prior evidence before a relevant edit and stages a closing preview. Disabled events, outage and interruption are visible. |
+| 5c | Integrate OpenCode lifecycle events for a declared major version. G11 | 3c, 4b, 5a | Repeat the same task-only and interruption tests in OpenCode. Reject unsupported config formats with a manual path. |
+| 6a | Run an independent two-host discovery evaluation. G17 | 5b, 5c | Freeze tasks, release candidate and harness, keep answers out of instructions, record all runs and distinguish observed avoidance from a displayed warning. |
+| 6b | Qualify the release candidate and rehearse rollback. G13, G14, G18 | All advertised features meet their gates | Sign off the [acceptance matrix](release-acceptance-criteria.md) with artifact identity, OS/host versions, restricted-space evidence and a distribution review. Publishing requires separate authorization. |
+
+**Priority.** Fund 1a–2c first. They remove the install and authority blockers without needing live project content. Use disposable mock bindings for development. Schedule a separately authorized restricted-space validation only when it can resolve a specific provider question. Improvements to benchmark claims follow correctness, recovery and host compatibility.
+
+**Stop conditions.** A wrong-space read, unapproved write, leaked credential, automatic execution from recall, or definitive recommendation on a known incomplete conflict set blocks the affected feature. Leave it disabled and retain the evidence. A missing platform/host capability narrows the supported matrix until tested. A measured productivity gain is optional.

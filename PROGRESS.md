@@ -57,3 +57,21 @@ See [integration](docs/geniffy-integration.md), [architecture](docs/architecture
 - Done — Verified paired trials, local repository receipts, dashboard and supervised access controls. All approved provider records preserved.
 - Next — No automatic next phase. Review the evidence and outstanding judging requirements before submission.
 - Broken — No unresolved regression failures. No demonstrated productivity gain or public deployment authorization. No new handoff persisted to Geniffy.
+
+## Production Phase 0 · readiness audit
+
+- Done — Completed the [readiness audit](docs/production/readiness-audit.md), gap register, architecture proposal, roadmap, threat model and release gates. Built and type-checked the audited snapshot. All 61 suite cases passed across the serial run and focused rerun.
+- Next — Maintainer review and explicit approval before production Phase 1.
+- Broken — The current npm package omits the compiled runtime. Incomplete retrieval can retain a strong recommendation. Live scoped Geniffy verification was unavailable. No shared handoff was saved.
+
+## Production Phase 1A · installable CLI foundation
+
+- Done — Built and inspected the private tarball, verified the npm-installed CLI from an independent Windows repository with an empty profile, and type-checked the code. All 61 existing tests passed across the full run and focused rerun. See the [Phase 1A report](docs/production/phase-1a-report.md).
+- Next — Maintainer review and explicit approval before Phase 1B.
+- Broken — Incomplete firewall retrieval can retain BLOCK and a recommended fix. This remains a Phase 1B release blocker. Live scoped Geniffy, minimum Node and macOS/Linux verification remain open. No shared handoff was saved.
+
+## Production Phase 1B · firewall correctness
+
+- Done — Corrected the bounded retrieval decision, surfaced incomplete and conflicting evidence across clients, and added 18 regression cases. All 79 cases passed across the full suite and isolated Windows rerun. Type-checking, production build and installed CLI smoke passed. See the [Phase 1B report](docs/production/phase-1b-report.md).
+- Next — Maintainer review and explicit approval before Phase 2.
+- Broken — No unresolved Phase 1B regression failure. Live Geniffy verification and cross-platform release checks remain open. Public release remains blocked. No shared handoff was saved.

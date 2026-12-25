@@ -13,7 +13,10 @@ export type HandoffList = Awaited<ReturnType<ProjectMemory['listHandoffs']>>;
 export type Resume = Awaited<ReturnType<typeof resumeHandoff>>;
 export type Fix = ReturnType<typeof evaluate>['fixes'][number];
 export type Finding = ReturnType<typeof evaluate>['findings'][number];
-export type Guidance = { outcome: string; findings?: Finding[]; fixes?: Fix[]; reason?: string; coverage?: string };
+export type Guidance = {
+  outcome: string; findings?: Finding[]; fixes?: Fix[]; reason?: string; coverage?: string;
+  conflictSources?: ReturnType<typeof evaluate>['conflictSources'];
+};
 export type Run = NonNullable<RecordData['verification']>['runs'][number];
 export type { Context };
 

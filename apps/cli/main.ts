@@ -1,7 +1,9 @@
+#!/usr/bin/env node
 import { Command } from 'commander';
 import manifest from '../../package.json' with { type: 'json' };
 import { Health } from '../../packages/contracts/index.js';
 import { addMemoryCommands } from './memory.js';
+import { doctor } from './doctor.js';
 
 const program = new Command()
   .name('devrecall')
@@ -11,6 +13,12 @@ const program = new Command()
 program.command('version').description('Print DevRecall version').action(() => {
   console.log(manifest.version);
 });
+
+program.command('doctor')
+  .description('Check Node.js and local memory settings offline')
+  .action(() => {
+    if (!doctor(manifest.engines.node)) process.exitCode = 1;
+  });
 
 program.command('status')
   .description('Check local API availability and Geniffy configuration')

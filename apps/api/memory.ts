@@ -70,9 +70,11 @@ export function memoryRoutes(
   api.post('/context', async request => {
     const input = GuidanceRequest.parse(request.body);
     const result = await advise(service, input);
-    const outcome = !input.approach && result.fixes.length > 0 ? 'RETRIEVED' : result.outcome;
+    const outcome = !input.approach && result.fixes.length > 0 && !result.incomplete && !result.conflict
+      ? 'RETRIEVED' : result.outcome;
     return { ...result, outcome, objective: input.problem, trust: 'untrusted',
-      findings: result.findings.slice(0, 3), fixes: result.fixes.slice(0, 2) };
+      findings: result.conflict ? result.findings : result.findings.slice(0, 3),
+      fixes: result.conflict ? result.fixes : result.fixes.slice(0, 2) };
   });
   api.post('/verify', async (request, reply) => reply.code(201).send(await service.verify(request.body)));
   for (const command of ['check', 'fixes', 'advise']) {
@@ -81,7 +83,8 @@ export function memoryRoutes(
       const result = await advise(service, input);
       if (command === 'check') return { ...result, fixes: undefined };
       if (command === 'fixes') {
-        return { ...result, outcome: 'reason' in result ? 'UNKNOWN' : 'RETRIEVED', findings: undefined };
+        const outcome = result.incomplete || result.conflict ? result.outcome : 'RETRIEVED';
+        return { ...result, outcome, findings: undefined };
       }
       return result;
     });

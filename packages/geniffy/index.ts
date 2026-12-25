@@ -6,6 +6,13 @@ import { checkFields, checkText, hash } from './safety.js';
 import { Receipts } from '../verification/receipts.js';
 
 const app = 'devrecall';
+const searchLimit = 20;
+export type SearchCoverage = {
+  returned: number;
+  limitReached: boolean;
+  invalid: number;
+  conflicts: { recordId: string; sourceId: string }[];
+};
 const sourceId = z.string().regex(/^[A-Za-z0-9_-]{1,160}$/);
 const sourceSchema = z.object({
   id: sourceId, kind: z.literal('note'), external_id: z.string(),
@@ -109,21 +116,45 @@ export function projectMemory(key: string, space: string, receipts = new Receipt
       }
       return { items, truncated: page.next != null || page.total > items.length, trust: 'untrusted' };
     },
-    async search(query: string) {
+    async search(query: string, report?: (coverage: SearchCoverage) => void) {
       checkText(query);
       await connect();
-      const hits = await mem.search(query, { labels: { app }, limit: 20 });
+      const hits = await mem.search(query, { labels: { app }, limit: searchLimit });
+      if (!Array.isArray(hits) || hits.length > searchLimit) throw new MemoryError(502, 'INVALID_SEARCH');
+      const coverage: SearchCoverage = {
+        returned: hits.length, limitReached: hits.length === searchLimit, invalid: 0, conflicts: [],
+      };
       const records = new Map<string, string>();
+      const sources = new Map<string, string>();
       for (const hit of hits) {
-        const id = RecordId.safeParse(hit.source?.labels?.record);
-        const source = sourceId.safeParse(hit.source?.id);
-        if (!id.success || !source.success || hit.source?.labels?.app !== app) continue;
-        checkText(id.data);
-        if (hit.status === 'clash' || (records.has(id.data) && records.get(id.data) !== source.data)) {
-          throw new MemoryError(409, 'CONFLICTING_MEMORY');
+        const id = RecordId.safeParse(hit?.source?.labels?.record);
+        const source = sourceId.safeParse(hit?.source?.id);
+        if (!id.success || !source.success || hit.source?.labels?.app !== app ||
+            !['current', 'clash'].includes(hit.status)) {
+          coverage.invalid++;
+          continue;
         }
-        records.set(id.data, source.data);
+        checkText(id.data);
+        checkText(source.data);
+        const previousSource = records.get(id.data);
+        const previousRecord = sources.get(source.data);
+        if (hit.status === 'clash' || (previousSource && previousSource !== source.data) ||
+            (previousRecord && previousRecord !== id.data)) {
+          coverage.conflicts.push({ recordId: id.data, sourceId: source.data });
+          if (previousSource && previousSource !== source.data) {
+            coverage.conflicts.push({ recordId: id.data, sourceId: previousSource });
+          }
+          if (previousRecord && previousRecord !== id.data) {
+            coverage.conflicts.push({ recordId: previousRecord, sourceId: source.data });
+          }
+        }
+        if (!previousSource) records.set(id.data, source.data);
+        if (!previousRecord) sources.set(source.data, id.data);
       }
+      // Preserve the public search array. Guidance also needs signals lost during deduplication.
+      if (report) report(coverage);
+      else if (coverage.conflicts.length) throw new MemoryError(409, 'CONFLICTING_MEMORY');
+      else if (coverage.invalid) throw new MemoryError(502, 'INVALID_SEARCH');
       return Array.from(records, ([recordId, sourceId]) => ({ recordId, sourceId, trust: 'untrusted' }));
     },
     async briefing(query: string) {

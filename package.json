@@ -2,7 +2,25 @@
   "name": "devrecall",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
+  "bin": {
+    "devrecall": "dist/apps/cli/main.js"
+  },
+  "files": [
+    "dist/apps/api/*.js",
+    "dist/apps/cli/*.js",
+    "dist/package.json",
+    "dist/packages/benchmark/reports.js",
+    "dist/packages/contracts/*.js",
+    "dist/packages/geniffy/*.js",
+    "dist/packages/handoff/*.js",
+    "dist/packages/verification/*.js",
+    "dist/web",
+    "dist/benchmarks/cache/cache.mjs",
+    "dist/benchmarks/cache/cases.mjs",
+    "dist/docs/verification/cache-discovery/candidate-1.mjs"
+  ],
   "engines": {
     "node": ">=22.12"
   },
@@ -10,7 +28,8 @@
     "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "node --env-file-if-exists=.env --import tsx --watch apps/api/main.ts",
     "dev:web": "vite --config apps/web/vite.config.ts",
-    "build": "tsc -p tsconfig.build.json && vite build --config apps/web/vite.config.ts",
+    "build": "tsc -p tsconfig.build.json && vite build --config apps/web/vite.config.ts && node scripts/copy-runtime-fixtures.mjs",
+    "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "cli": "node --env-file-if-exists=.env --import tsx apps/cli/main.ts",

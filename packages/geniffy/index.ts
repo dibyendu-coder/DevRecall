@@ -8,12 +8,8 @@ import { Receipts } from '../verification/receipts.js';
 
 const app = 'devrecall';
 const searchLimit = 20;
-export type SearchCoverage = {
-  returned: number;
-  limitReached: boolean;
-  invalid: number;
-  conflicts: { recordId: string; sourceId: string }[];
-};
+import type { ProjectMemory, SearchCoverage } from '../memory/provider.js';
+export type { ProjectMemory, SearchCoverage };
 const sourceId = z.string().regex(/^[A-Za-z0-9_-]{1,160}$/);
 const sourceSchema = z.object({
   id: sourceId, kind: z.literal('note'), external_id: z.string(),
@@ -93,6 +89,7 @@ export function projectMemory(key: string, input: Identity, local?: Receipts) {
 
   return {
     identity, receipts, connect, get, find, status,
+    capabilities: { credentials: true, deletion: 'synthetic', briefing: true },
     async recentIncidents() {
       await connect();
       const page = await mem.sources.list({ limit: 10, labels: { ...labels, kind: ['engineering', 'synthetic'] } });
@@ -199,7 +196,5 @@ export function projectMemory(key: string, input: Identity, local?: Receipts) {
       await mem.sources.delete(lookup(id));
       return { recordId: id, state: 'deleted' as const };
     },
-  };
+  } satisfies ProjectMemory;
 }
-
-export type ProjectMemory = ReturnType<typeof projectMemory>;

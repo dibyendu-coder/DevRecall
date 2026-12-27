@@ -15,9 +15,23 @@ export function buildServer(config: ReturnType<typeof readConfig>, logger = fals
     ajv: { customOptions: { removeAdditional: false } },
   });
 
+  app.addHook('onRequest', async (_request, reply) => {
+    if (config.guard && !config.guard.current()) {
+      return reply.code(409).send({ error: { code: 'CONFIG_CHANGED_RESTART_API' } });
+    }
+  });
+  app.addHook('preValidation', async (request, reply) => {
+    if (config.guard?.containsSecret(JSON.stringify([request.url, request.body]))) {
+      return reply.code(400).send({ error: { code: 'UNSAFE_CONTENT' } });
+    }
+  });
   app.addHook('onSend', async (request, reply, payload) => {
     if (request.routeOptions.url === '/health' && binding) reply.header('x-devrecall-pin', serverPin(binding));
     reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff');
+    if (typeof payload === 'string' && config.guard?.containsSecret(payload)) {
+      reply.code(502).removeHeader('content-length');
+      return JSON.stringify({ error: { code: 'UNSAFE_CONTENT' } });
+    }
     return payload;
   });
   app.setErrorHandler((error, request, reply) => {
@@ -45,6 +59,7 @@ export function buildServer(config: ReturnType<typeof readConfig>, logger = fals
 
   if (binding) {
     const active = service ?? new MemoryService(binding.identity);
+    app.addHook('onClose', async () => active.provider?.close?.());
     active.assertProject(binding.identity.projectId);
     if (active.identity.space !== binding.identity.space) throw Error('PROJECT_MISMATCH');
     app.register(async api => memoryRoutes(api, config.host, active, allowWrites, binding), { prefix: '/memory' });

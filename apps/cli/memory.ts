@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Command } from 'commander';
-import { resolveBinding, serverPin, type Binding } from '../../packages/geniffy/bindings.js';
+import { activeBinding, resolveProject, serverPin, type Binding } from '../../packages/geniffy/bindings.js';
 import { PROJECT, RecordId, type RecordData } from '../../packages/contracts/memory.js';
 import { fixtureContext, problem } from '../../packages/verification/fixture.js';
 import { cacheContext, cacheProblem } from '../../packages/verification/cache.js';
 import { readFile } from 'node:fs/promises';
+import { diagnostic } from './onboarding.js';
 import { briefingMarkdown } from './briefing.js';
 
 export function syntheticIncident(): RecordData {
@@ -53,28 +54,36 @@ export function clientHeaders(binding: Binding) {
 }
 
 async function call(path: string, body?: unknown, format = 'json', fixture = false) {
-  let binding;
+  let project;
   try {
-    binding = resolveBinding();
+    project = resolveProject();
   } catch {
     console.error(JSON.stringify({ error: 'INVALID_PROJECT_CONFIGURATION' }));
     process.exitCode = 1;
     return;
   }
   const guidance = ['check', 'fixes', 'advise', 'context'].includes(path);
-  if (!binding) {
-    const hint = 'Run devrecall project bind in a Git worktree.';
+  if (!project || project.provider.kind === 'none') {
+    const hint = 'Run devrecall init --provider local or configure Geniffy explicitly.';
     if (guidance) console.log(JSON.stringify({ outcome: 'UNKNOWN', incomplete: true, reason: 'MEMORY_DISABLED', hint }));
-    else console.error(JSON.stringify({ error: 'PROJECT_UNBOUND', hint }));
+    else console.error(JSON.stringify({ error: project ? 'MEMORY_DISABLED' : 'PROJECT_UNBOUND', hint }));
     process.exitCode = guidance ? 4 : 1;
     return;
   }
+  const binding = activeBinding(project);
   const { projectId } = binding.identity;
-  if (fixture && projectId !== PROJECT) {
+  if (path === 'drafts' && !fixture && project.provider.kind !== 'local') {
+    console.error('Incident capture requires local memory.');
+    process.exitCode = 1;
+    return;
+  }
+  if (fixture && projectId !== PROJECT && (project.provider.kind !== 'local' || path === 'drafts')) {
     console.error(JSON.stringify({ error: 'LEGACY_FIXTURE_ONLY' }));
     process.exitCode = 1;
     return;
   }
+  const recovery = path.endsWith('/approve')
+    ? 'Approval unconfirmed. Check the record and revision before staging another preview.' : undefined;
   if (guidance) body = { ...body as object, projectId };
   try {
     const origin = localOrigin(process.env.DEVRECALL_API_URL || 'http://127.0.0.1:3001');
@@ -88,7 +97,8 @@ async function call(path: string, body?: unknown, format = 'json', fixture = fal
     if (!response.ok) {
       const code = data?.error?.code;
       const error = typeof code === 'string' && /^[A-Z_]{2,48}$/.test(code) ? code : 'MEMORY_REQUEST_FAILED';
-      console.error(JSON.stringify({ error }));
+      const hint = error.startsWith('PROVIDER_') || error.startsWith('LOCAL_') || error === 'MEMORY_DISABLED' ? diagnostic(error) : undefined;
+      console.error(JSON.stringify({ error, hint, recovery }));
       process.exitCode = 1;
       return;
     }
@@ -98,7 +108,7 @@ async function call(path: string, body?: unknown, format = 'json', fixture = fal
     if (data.outcome === 'UNKNOWN') process.exitCode = 4;
   } catch (error) {
     console.error(JSON.stringify({ error: error instanceof Error && error.message === 'PROJECT_MISMATCH'
-      ? 'PROJECT_MISMATCH' : 'LOCAL_API_UNAVAILABLE' }));
+      ? 'PROJECT_MISMATCH' : 'LOCAL_API_UNAVAILABLE', recovery }));
     process.exitCode = 1;
   }
 }
@@ -112,7 +122,7 @@ export function addMemoryCommands(program: Command) {
   const handoff = program.command('handoff').description('Stage and inspect project handoffs');
   handoff.command('create <file>').description('Stage a handoff from a local JSON input')
     .action(async file => call('handoffs', JSON.parse(await readFile(file, 'utf8'))));
-  handoff.command('list').description('List up to ten handoffs in Geniffy')
+  handoff.command('list').description('List up to ten project handoffs')
     .option('--incident <id>').action(({ incident }) =>
       call('handoffs' + (incident ? '?incident=' + validId(incident) : '')));
   handoff.command('show <id>').description('Retrieve a stored handoff by record ID')
@@ -145,12 +155,16 @@ export function addMemoryCommands(program: Command) {
         }, readFormat(options.format), Boolean(options.fixture));
       });
   }
-  program.command('connection').description('Verify the server’s Geniffy scope').action(() => call('connection'));
-  program.command('search <query>').description('Search project memory').action(query => call('search', { query }));
+  program.command('connection').description('Check the selected provider').action(() => call('connection'));
+  program.command('search <query>').description('Search project memory')
+    .option('--coverage', 'Include provider limits and conflicting source references')
+    .action((query, { coverage }) => call('search', { query, coverage }));
   program.command('get <id>').description('Read an incident by record ID')
     .action(id => call('records/' + validId(id)));
-  program.command('processing <id>').description('Check Geniffy source status')
+  program.command('processing <id>').description('Check record status')
     .action(id => call('records/' + validId(id) + '/status'));
+  program.command('incident <file>').description('Preview a local pending engineering record from JSON')
+    .action(async file => call('drafts', { action: 'create', record: JSON.parse(await readFile(file, 'utf8')) }));
   program.command('submit-synthetic').description('Preview a synthetic draft for human review')
     .action(() => call('drafts', { action: 'create', record: syntheticIncident() }, 'json', true));
   program.command('approve <draftId> <digest>').description('Approve the exact reviewed change')

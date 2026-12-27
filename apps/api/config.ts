@@ -8,7 +8,8 @@ const environment = z.object({
   GENIFFY_API_KEY: z.string().trim().default(''),
 });
 
-export function readConfig(env: NodeJS.ProcessEnv, binding?: Binding) {
+export function readConfig(env: NodeJS.ProcessEnv, binding?: Binding,
+  guard?: { current(): boolean; containsSecret(value: string): boolean }) {
   const result = environment.safeParse(env);
   if (!result.success) {
     const fields = result.error.issues.map(issue => issue.path.join('.'));
@@ -16,7 +17,7 @@ export function readConfig(env: NodeJS.ProcessEnv, binding?: Binding) {
   }
   const config = result.data;
   return {
-    binding, host: config.HOST, port: config.PORT,
+    binding, guard, host: config.HOST, port: config.PORT,
     credentialsConfigured: Boolean(config.GENIFFY_API_KEY),
     projectSpaceConfigured: Boolean(config.GENIFFY_SPACE),
   };

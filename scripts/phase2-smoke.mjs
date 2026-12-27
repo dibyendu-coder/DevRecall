@@ -1,10 +1,10 @@
 // Pass an absolute path to an isolated npm-installed DevRecall package directory.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { realpathSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -13,7 +13,9 @@ assert.ok(isAbsolute(pkg));
 const manifest = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'));
 const cli = join(pkg, manifest.bin.devrecall);
 assert.equal(readFileSync(cli, 'utf8').split(/\r?\n/)[0], '#!/usr/bin/env node');
-const scratch = mkdtempSync(join(tmpdir(), 'devrecall-installed-'));
+const tempRoot = realpathSync.native(tmpdir());
+const scratch = realpathSync.native(mkdtempSync(join(tempRoot, 'devrecall-installed-')));
+assert.equal(dirname(scratch), tempRoot);
 const home = join(scratch, 'user');
 const a = join(scratch, 'One 東京', 'same');
 const b = join(scratch, 'Two', 'same');
@@ -29,10 +31,10 @@ function run(cwd, input, code, match, extra = {}) {
     cwd, env: { ...env, ...extra }, timeout: 15000, encoding: 'utf8', windowsHide: true,
   });
   const output = result.stdout + result.stderr;
-  assert.equal(result.status, code, input.join(' '));
+  assert.equal(result.status, code, input[0] + ' ' + (result.error?.code ?? result.signal ?? 'unexpected exit'));
   assert.ok(!output.includes('synthetic-canary') && !output.includes('capability'));
   assert.ok(match.test(output), input.join(' '));
-  console.log(input.join(' '), '=>', code, match.source);
+  console.log(input.slice(0, 2).join(' '), '=>', code, match.source);
 }
 async function serve(cwd) {
   const probe = createServer();
@@ -86,6 +88,18 @@ try {
   run(nested, ['get', 'record-one'], 1, /PROJECT_MISMATCH/, right);
   run(a, ['check', '--problem', 'timeout'], 4, /UNKNOWN[\s\S]*MEMORY_DISABLED/, left);
   run(c, ['search', 'timeout'], 1, /PROJECT_UNBOUND/, left);
+  const init = ['init', '--id', 'gamma', '--provider', 'none'];
+  run(c, init, 0, /Memory disabled/);
+  run(c, init, 0, /Memory disabled/);
+  run(c, ['status'], 0, /Memory disabled/);
+  run(c, ['search', 'timeout'], 1, /MEMORY_DISABLED/, right);
+  run(c, ['credentials', 'set', '--key', 'synthetic-canary'], 1, /Invalid arguments/);
+  run(c, ['doctor'], 0, /Provider: none/);
+  run(c, ['init', '--id', 'gamma', '--provider', 'unknown'], 1, /Choose local/);
+  run(c, ['init', '--id', 'gamma', '--provider', 'geniffy', '--space', 'three', '--configure'], 1, /interactive terminal/);
+  run(c, ['doctor', '--check'], 1, /credentials: missing/);
+  run(c, ['credentials', 'set'], 1, /interactive terminal/);
+  run(c, ['project', 'status'], 0, /"space":"three"/);
   assert.ok(!existsSync(join(scratch, 'external-attempt')));
   console.log('No external fetch attempted');
 } finally {
@@ -94,5 +108,6 @@ try {
       await new Promise(resolve => { api.once('exit', resolve); api.kill(); });
     }
   }
+  assert.equal(realpathSync.native(scratch), scratch);
   rmSync(scratch, { recursive: true, force: true, maxRetries: 3 });
 }

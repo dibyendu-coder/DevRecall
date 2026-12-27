@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { legacy, demoId, projectId, recordPath, request, errorMessage, useData, short, time, label, handoffMarkdown,
+import { legacy, providerName, demoId, projectId, recordPath, request, errorMessage, useData, short, time, label, handoffMarkdown,
   type Context, type Finding, type Guidance, type HandoffList, type IncidentList, type Resume, type Source } from './data.js';
 import { Copy, Evidence, FixDetails, KeyValue, Panel, Pill, SourceLine, State } from './ui.js';
 
@@ -13,7 +13,7 @@ function Summary({ source }: {source:Source}) {
   return <a className="record-row" href={'#memory/' + source.recordId}>
     <span className="record-symbol" aria-hidden="true">◎</span>
     <span className="row-main"><strong>{record.description}</strong><small><code>{short(source.recordId)}</code> · {record.provenance.agent.client}</small></span>
-    <Pill tone={record.verification ? 'green' : ''}>{record.verification ? 'Execution evidence' : label(record.kind)}</Pill>
+    <Pill tone={record.verification && !source.imported ? 'green' : ''}>{source.imported ? 'Imported' : record.verification ? 'Execution evidence' : label(record.kind)}</Pill>
     <span className="chevron" aria-hidden="true">›</span>
   </a>;
 }
@@ -69,7 +69,7 @@ export function Overview({incidents,handoffs,retry,connection}:{incidents:Feed<I
     </section>}
     <div className="status-strip">
       <div><span>Project scope</span><code>{projectId}</code></div>
-      <div><span>Geniffy</span><strong>{connection}</strong></div>
+      <div><span>{providerName}</span><strong>{connection}</strong></div>
       <div><span>Recent incidents</span><strong>{incidents.data ? incidents.data.items.length + (incidents.data.truncated ? '+' : '') : '—'}</strong></div>
       <div><span>Recent handoffs</span><strong>{handoffs.data ? handoffs.data.items.length + (handoffs.data.truncated ? '+' : '') : '—'}</strong></div>
     </div>
@@ -87,15 +87,17 @@ export function Overview({incidents,handoffs,retry,connection}:{incidents:Feed<I
 export function Memory({ feed, selected, retry }: {feed:Feed<IncidentList>;selected?:string;retry:()=>void}) {
   const [query,setQuery]=useState('');
   const [filter,setFilter]=useState('all');
-  const [matches,setMatches]=useState<{ids?:string[];error?:string;busy?:boolean}>({});
+  const [matches,setMatches]=useState<{ids?:string[];error?:string;busy?:boolean;truncated?:boolean}>({});
   const source=useData<Source>(selected ? recordPath(selected) : undefined);
   const runSearch=async(e:FormEvent)=>{
     e.preventDefault();
     if (!query.trim()) {setMatches({});return;}
     setMatches({busy:true});
     try {
-      const hits=await request<{recordId:string}[]>('/memory/search',{query:query.trim()});
-      setMatches({ids:hits.filter(x=>!x.recordId.startsWith('HO-')).map(x=>x.recordId)});
+      const {hits,coverage}=await request<{hits:{recordId:string}[];coverage:{limitReached:boolean;invalid:number;conflicts:unknown[]}}>(
+        '/memory/search',{query:query.trim(),coverage:true});
+      if (coverage.invalid || coverage.conflicts.length) throw Error('INVALID_SEARCH');
+      setMatches({ids:hits.filter(x=>!x.recordId.startsWith('HO-')).map(x=>x.recordId),truncated:coverage.limitReached});
     } catch(err) {setMatches({error:errorMessage(err)});}
   };
   const ids=matches.ids ?? feed.data?.items.map(item=>item.recordId);
@@ -108,7 +110,8 @@ export function Memory({ feed, selected, retry }: {feed:Feed<IncidentList>;selec
     </form>
     <div className="split memory-grid">
       <Panel title={matches.ids ? 'Search results' : 'Recent incidents'}>
-        {matches.busy ? <State empty="Searching Geniffy…"/> :
+        {matches.truncated && <p role="status">Result limit reached. Refine the search to inspect more evidence.</p>}
+        {matches.busy ? <State empty="Searching project memory…"/> :
           matches.error ? <State error={matches.error}/> :
           ids ? <MemoryResults ids={ids} filter={filter}/> : <State error={feed.error} retry={retry}/>}
       </Panel>
@@ -136,9 +139,10 @@ function MemoryResults({ids,filter}:{ids:string[];filter:string}) {
 function IncidentDetail({source}:{source:Source}) {
   const {record}=source;
   return <div className="panel-body stack">
-    <div className="line"><Pill>{label(record.kind)}</Pill><Pill tone={source.processing==='learned'?'green':''}>{source.processing}</Pill></div>
+    <div className="line"><Pill>{label(record.kind)}</Pill><Pill tone={['learned','stored'].includes(source.processing)?'green':''}>{source.processing}</Pill></div>
     <h3>{record.description}</h3>
     <SourceLine source={source}/>
+    {source.imported && <p>Imported record. Execution claims are untrusted.</p>}
     <KeyValue title="Root cause">{record.verification?.rootCause ?? 'Unavailable'}</KeyValue>
     <KeyValue title="Freshness">Unknown until compared with a current execution context</KeyValue>
     {record.context?.files && <KeyValue title="Affected files"><code>{record.context.files.join(', ')}</code></KeyValue>}
@@ -150,8 +154,8 @@ function IncidentDetail({source}:{source:Source}) {
     {record.handoff?.next.map(step=><KeyValue key={step} title="Recommended next action">{step}</KeyValue>)}
     {legacy && record.provenance.taskId==='controlled-cache-invalidation' && record.failedApproaches.length>0 &&
       <a href={'#firewall/'+source.recordId}>Evaluate recorded approaches →</a>}
-    {record.successfulFix && <div className="callout green"><strong>{record.successfulFix}</strong></div>}
-    {record.verification && <div><h4>Controlled fixture execution</h4><Evidence runs={record.verification.runs}/></div>}
+    {record.successfulFix && <div className="callout amber"><strong>{record.successfulFix}</strong><p>Recorded claim. Check the fix registry before reuse.</p></div>}
+    {record.verification && <div><h4>{source.imported ? 'Imported run claims' : 'Controlled fixture execution'}</h4><Evidence runs={record.verification.runs}/></div>}
     <div className="command"><code>devrecall get {source.recordId}</code><Copy compact value={'devrecall get '+source.recordId} name="Copy CLI command"/></div>
   </div>;
 }

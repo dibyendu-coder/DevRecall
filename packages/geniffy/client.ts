@@ -2,11 +2,8 @@ import { Geniffy, GeniffyError, DEFAULT_BASE_URL } from 'geniffy';
 import { z } from 'zod';
 import { PROJECT } from '../contracts/memory.js';
 
-export class MemoryError extends Error {
-  constructor(readonly statusCode: number, readonly code: string) {
-    super(code);
-  }
-}
+import { MemoryError } from '../memory/provider.js';
+export { MemoryError };
 
 export function clientFor(key: string) {
   if (!key.trim()) throw new MemoryError(503, 'MEMORY_DISABLED');
@@ -33,12 +30,16 @@ export async function checkScope(bound: Geniffy, space: string) {
   }
 }
 
-export async function checkIsolation(client: Geniffy) {
+export async function checkIsolation(client: Geniffy, space: string = PROJECT,
+  control = 'devrecall_isolation_control') {
   // The default identity must itself resolve to the project. Never read unscoped content.
-  await checkScope(client, PROJECT);
-  await checkScope(client.space(PROJECT), PROJECT);
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(control) || control.toLowerCase() === space.toLowerCase()) {
+    throw new MemoryError(400, 'INVALID_CONTROL_SPACE');
+  }
+  await checkScope(client, space);
+  await checkScope(client.space(space), space);
   try {
-    await client.space('devrecall_isolation_control').me();
+    await client.space(control).me();
   } catch (error) {
     if (error instanceof GeniffyError && error.status === 403 && error.code === 'out_of_scope') return;
     throw error;
@@ -54,7 +55,11 @@ export function safeError(error: unknown): MemoryError {
       return new MemoryError(504, 'PROVIDER_TIMEOUT');
     }
     if (error.status === 429) return new MemoryError(429, 'PROVIDER_RATE_LIMIT');
-    if (error.status === 401 || error.status === 403) return new MemoryError(503, 'PROVIDER_ACCESS_DENIED');
+    if (error.status === 401) return new MemoryError(503, 'PROVIDER_AUTHENTICATION_FAILED');
+    if (error.status === 402) return new MemoryError(402,
+      error.code === 'allowance_used' ? 'PROVIDER_ALLOWANCE_USED' : 'PROVIDER_BILLING_RESTRICTED');
+    if (error.status === 403) return new MemoryError(503,
+      error.code === 'out_of_scope' ? 'PROVIDER_OUT_OF_SCOPE' : 'PROVIDER_ACCESS_DENIED');
     if (error.status === 404) return new MemoryError(404, 'SOURCE_NOT_FOUND');
     if (!error.status) return new MemoryError(503, 'PROVIDER_UNREACHABLE');
   }

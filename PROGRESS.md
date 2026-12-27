@@ -81,3 +81,15 @@ See [integration](docs/geniffy-integration.md), [architecture](docs/architecture
 - Done — Added explicit worktree registration, binding checks across the CLI, API and dashboard, project-specific record validation and isolated receipt handling. Verified 91 distinct tests across the suite and one focused rerun, type checking, production build and an offline tarball install on Windows. See the [Phase 2 report](docs/production/phase-2-report.md).
 - Next — Maintainer review of the conditional result and explicit approval before Phase 3.
 - Broken — Live restricted-space authorization, native agent scope checks, minimum-runtime and cross-platform validation remain open. Public release stays blocked. No shared handoff was saved.
+
+## Production Phase 3 · secure credentials and provider-aware onboarding
+
+- Done — Added explicit provider selection, disabled mode, protected Windows credential management and read-only diagnostics. Verified 110 distinct tests across the full and isolated runs, type checking, build, clean package install and masked interactive credential lifecycle. See the [Phase 3 report](docs/production/phase-3-report.md).
+- Next — Maintainer review and separate approval before Phase 3B. The two-space read-only verification plan is ready for authorized disposable resources.
+- Broken — Live Geniffy authorization and account behavior remain unverified. Cross-platform storage, minimum-runtime and native agent checks remain open. Public release is blocked. No shared handoff was saved.
+
+## Production Phase 3B · independent local memory
+
+- Done — Added SQLite project storage, credential-free onboarding, reviewed local records, portable archives and provider-aware views. The installed offline workflow passed on Windows Node 24 and 26. Type checking, build and 125 distinct tests passed across the suite and isolated rerun. See the [Phase 3B report](docs/production/phase-3b-report.md).
+- Next — GO for Phase 3B review on the tested runtimes. Await explicit approval before Phase 4.
+- Broken — No outstanding automated failure. Two earlier subprocess interruptions did not recur in sequential runs. Minimum Node, macOS, Linux, FTS-disabled builds and live Geniffy scope remain unverified. Local files are unencrypted. Public release remains blocked. No shared handoff was saved.

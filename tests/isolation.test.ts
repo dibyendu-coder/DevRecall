@@ -88,14 +88,15 @@ it('never splices a profile key into an environment override and rejects mismatc
   bindProject(alpha, a, profile);
   const file = join(profile, '.devrecall', 'app.env');
   writeFileSync(file, 'GENIFFY_SPACE=space_two\nGENIFFY_API_KEY=synthetic', { mode: 0o600 });
-  for (const env of [{}, { GENIFFY_API_KEY: 'synthetic' }, { GENIFFY_SPACE: alpha.space }]) {
+  expect(runtime({}, a, profile).service.provider).toBeUndefined();
+  for (const env of [{ DEVRECALL_USE_LEGACY_APP_ENV: 'true' }, { GENIFFY_API_KEY: 'synthetic' }, { GENIFFY_SPACE: alpha.space }]) {
     expect(() => runtime(env, a, profile)).toThrow('CREDENTIAL_SCOPE_MISMATCH');
   }
   const bound = runtime({ GENIFFY_API_KEY: 'synthetic', GENIFFY_SPACE: alpha.space }, a, profile);
   expect(bound.service.identity).toEqual(alpha);
   expect(() => new MemoryService(beta, bound.service.provider)).toThrow('PROJECT_MISMATCH');
   writeFileSync(file, 'GENIFFY_SPACE=one\nGENIFFY_SPACE=two');
-  expect(() => runtime({}, a, profile)).toThrow('INVALID_CREDENTIAL_FILE');
+  expect(() => runtime({ DEVRECALL_USE_LEGACY_APP_ENV: 'true' }, a, profile)).toThrow('INVALID_CREDENTIAL_FILE');
 });
 
 it('pins all memory routes to server identity before any provider access', async () => {

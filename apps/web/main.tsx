@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { legacy, loadProject, projectId, useData, type HandoffList, type IncidentList } from './data.js';
+import { legacy, providerName, loadProject, projectId, useData, type HandoffList, type IncidentList } from './data.js';
 import { Benchmarks } from './benchmarks.js';
 import { Firewall, Fixes, Handoffs, Memory, Overview, PageTitle } from './pages.js';
 import { KeyValue, Panel, Pill, State } from './ui.js';
@@ -25,6 +25,7 @@ function Dashboard() {
   const connection=useData<{connectivity:string;space:string;restricted:boolean}>('/memory/connection',refresh);
   const incidents=useData<IncidentList>('/memory/incidents',refresh);
   const handoffs=useData<HandoffList>('/memory/handoffs',refresh);
+  const local=providerName==='Local';
   const online=connection.data?.connectivity==='verified';
   const provider=online?'Connected':connection.error?'Unavailable':'Connecting…';
   const retry=()=>setRefresh(value=>value+1);
@@ -57,11 +58,11 @@ function Dashboard() {
           <span aria-hidden="true" className="nav-icon">{glyph}</span>{name}
         </a>)}
       </nav>
-      <div className="sidebar-footer"><div className="line"><i className={'dot '+(online?'on':connection.error?'off':'')}/><strong>Geniffy</strong><span>{provider}</span></div><small>Restricted project memory</small></div>
+      <div className="sidebar-footer"><div className="line"><i className={'dot '+(online?'on':connection.error?'off':'')}/><strong>{providerName}</strong><span>{provider}</span></div><small>Project memory</small></div>
     </aside>
     <div className="workspace">
       <div className="topbar"><div className="breadcrumb"><a href="#overview">Workspace</a><span aria-hidden="true">/</span><strong>{title}</strong></div>
-        <button className="connection-button" onClick={retry} title="Refresh project connection"><i className={'dot '+(online?'on':connection.error?'off':'')}/> Geniffy <span>{provider}</span></button>
+        <button className="connection-button" onClick={retry} title="Refresh project connection"><i className={'dot '+(online?'on':connection.error?'off':'')}/> {providerName} <span>{provider}</span></button>
       </div>
       <main className="content" id="main" tabIndex={-1} key={page==='firewall'? page+route.id : page}>
         {page==='overview'&&<Overview incidents={incidents} handoffs={handoffs} retry={retry} connection={provider}/>}
@@ -74,14 +75,14 @@ function Dashboard() {
           <Panel title="Project connection" action={<button className="secondary" onClick={retry}>Refresh status</button>}>
             {health.error && <State error={health.error} retry={retry}/>}
             <div className="panel-body stack">
-              <KeyValue title="Project space"><code>{connection.data?.space ?? 'Unverified'}</code></KeyValue>
-              <KeyValue title="Geniffy provider"><Pill tone={online?'green':'amber'}>{provider}</Pill></KeyValue>
-              <KeyValue title="Application credential">{health.data?(health.data.geniffy.credentialsConfigured?'Configured':'Missing'):'Unknown'}</KeyValue>
-              <KeyValue title="Scope verification">{online && connection.data?.restricted?'Restricted credential verified':'Unverified'}</KeyValue>
+              <KeyValue title="Project space"><code>{local ? projectId : connection.data?.space ?? 'Unverified'}</code></KeyValue>
+              <KeyValue title={providerName+" provider"}><Pill tone={online?'green':'amber'}>{provider}</Pill></KeyValue>
+              <KeyValue title="Application credential">{local?'Not required':health.data?(health.data.geniffy.credentialsConfigured?'Configured':'Missing'):'Unknown'}</KeyValue>
+              <KeyValue title="Scope verification">{local?'Worktree binding':online && connection.data?.restricted?'Restricted credential verified':'Unverified'}</KeyValue>
             </div></Panel>
           <Panel className="section-gap" title="Integrations and limits"><div className="panel-body stack">
             <KeyValue title="DevRecall CLI">Project recall, advisory firewall, verification and human-approved handoffs</KeyValue>
-            <KeyValue title="Geniffy MCP">Codex and OpenCode · requires separate scope verification</KeyValue>
+            {!local && <KeyValue title="Geniffy MCP">Codex and OpenCode · requires separate scope verification</KeyValue>}
             <KeyValue title="Dashboard access">Read-only · local trusted workspace</KeyValue>
             <KeyValue title="Deployment">Public access requires production authentication and authorization</KeyValue>
           </div></Panel></>}

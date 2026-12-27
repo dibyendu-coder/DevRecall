@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EngineeringContext, type Context } from '../contracts/guidance.js';
 import { PROJECT, ProjectId } from '../contracts/project.js';
-import type { ProjectMemory, SearchCoverage } from '../geniffy/index.js';
+import type { ProjectMemory, SearchCoverage } from '../memory/provider.js';
 import { checkFields } from '../geniffy/safety.js';
 import type { MemoryService } from '../geniffy/service.js';
 import { MemoryError, safeError } from '../geniffy/client.js';
@@ -59,12 +59,12 @@ export function evaluate(input: Request, sources: Source[], attested: (record: S
   limits: EvidenceLimits = { issues: [], providerConflicts: [] }) {
   const relevant = sources.filter(({ record }) =>
     record.provenance.projectId === input.projectId && related(record.description, input.problem));
-  const items = relevant.map(({ record, sourceId, processing }) => {
+  const items = relevant.map(({ record, sourceId, processing, imported }) => {
     const context = freshness(record.context, input.context);
-    const proof = Boolean(record.verification && record.kind === 'engineering' && attested(record));
+    const proof = Boolean(!imported && record.verification && record.kind === 'engineering' && attested(record));
     const equivalent = context.status === 'current' && normalize(record.description) === normalize(input.problem);
     const reference = { sourceId, provenance: record.provenance, freshness: context, trust: 'untrusted' };
-    return { record, proof, equivalent, reference, processed: processing === 'learned' };
+    return { record, proof, equivalent, reference, processed: processing === 'learned' || processing === 'stored' };
   });
 
   const matches = items.flatMap(item => item.record.failedApproaches
@@ -91,6 +91,7 @@ export function evaluate(input: Request, sources: Source[], attested: (record: S
     ...(conflict ? ['Retrieved evidence conflicts. Review the cited sources.'] : []),
     ...(incomplete ? ['Incomplete evidence.', ...limits.issues] : []),
     'Limited to ranked project search results. Other project evidence may exist.',
+    ...(!items.length ? ['No matching evidence does not establish safety.'] : []),
   ].join(' ');
   const fixes = items.flatMap(({ record, proof, reference, processed, equivalent }) => {
     if (!record.successfulFix) return [];
@@ -156,11 +157,12 @@ export async function advise(service: MemoryService, input: Request) {
       ? [{ ...hits[i], code: safeError(read.reason).code }] : []);
     const truncated = hits.length > reads.length;
     const issues: string[] = [];
-    if (search?.limitReached) issues.push('Provider search reached its result limit before deduplication.');
+    if (search?.truncated) issues.push('Local search omitted additional matching records.');
+    else if (search?.limitReached) issues.push('Provider search reached its result limit before deduplication.');
     if (search?.invalid) issues.push('Some search results lacked valid source metadata.');
     if (truncated) issues.push('The local inspection budget covered only ' + reads.length + ' of ' + hits.length + ' candidates.');
     if (failures.length) issues.push('Some sources could not be retrieved or validated.');
-    if (sources.some(source => source.processing !== 'learned')) issues.push('Source processing is incomplete.');
+    if (sources.some(source => source.processing !== 'learned' && source.processing !== 'stored')) issues.push('Source processing is incomplete.');
     const result = evaluate(input, sources, record => service.receipts.matches(record), {
       issues, providerConflicts: search?.conflicts ?? [],
     });

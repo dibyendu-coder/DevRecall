@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { dashboardCapability, type Binding } from '../../packages/geniffy/bindings.js';
 import { PROJECT } from '../../packages/contracts/project.js';
 import { Approval, Query, RecordId } from '../../packages/contracts/memory.js';
+import type { SearchCoverage } from '../../packages/memory/provider.js';
 import { MemoryError, safeError } from '../../packages/geniffy/client.js';
 import { MemoryService } from '../../packages/geniffy/service.js';
 import { advise, guidanceFor } from '../../packages/verification/guidance.js';
@@ -106,14 +107,24 @@ export function memoryRoutes(
       const result = await advise(service, input);
       if (command === 'check') return { ...result, fixes: undefined };
       if (command === 'fixes') {
-        const outcome = result.incomplete || result.conflict ? result.outcome : 'RETRIEVED';
+        const outcome = result.incomplete || result.conflict ? result.outcome :
+          !result.fixes.length && !service.identity.space ? 'UNKNOWN' : 'RETRIEVED';
         return { ...result, outcome, findings: undefined };
       }
       return result;
     });
   }
-  api.post('/search', request => service.memory.search(Query.parse(request.body).query));
-  api.post('/briefing', request => service.memory.briefing(Query.parse(request.body).query));
+  api.post('/search', async request => {
+    const { query, coverage } = Query.extend({ coverage: z.boolean().optional() }).parse(request.body);
+    if (!coverage) return service.memory.search(query);
+    let report: SearchCoverage | undefined;
+    const hits = await service.memory.search(query, value => { report = value; });
+    return { hits, coverage: report };
+  });
+  api.post('/briefing', request => {
+    if (!service.memory.briefing) throw new MemoryError(405, 'UNSUPPORTED_OPERATION');
+    return service.memory.briefing(Query.parse(request.body).query);
+  });
   api.get('/records/:id', request => service.memory.get(idParam.parse(request.params).id));
   api.get('/records/:id/status', request => service.memory.status(idParam.parse(request.params).id));
 

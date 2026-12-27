@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import { Identity, PROJECT } from '../contracts/project.js';
+import { ActiveIdentity, PROJECT } from '../contracts/project.js';
 import { mutationFor, recordFor, type Mutation } from '../contracts/memory.js';
-import { MemoryError } from './client.js';
-import type { ProjectMemory } from './index.js';
+import { MemoryError } from '../memory/provider.js';
+import type { ProjectMemory } from '../memory/provider.js';
 import { checkFields, hash } from './safety.js';
 import { verifyFixture } from '../verification/runner.js';
 import { Receipts } from '../verification/receipts.js';
@@ -15,12 +15,12 @@ export class MemoryService {
   private drafts = new Map<string, Draft>();
   private busy = new Set<string>();
 
-  readonly identity: Readonly<Identity>;
+  readonly identity: Readonly<ActiveIdentity>;
   readonly receipts: Receipts;
   private readonly mutation;
 
-  constructor(input: Identity, readonly provider?: ProjectMemory, readonly home?: string) {
-    this.identity = Object.freeze(Identity.parse(input));
+  constructor(input: ActiveIdentity, readonly provider?: ProjectMemory, readonly home?: string) {
+    this.identity = Object.freeze(ActiveIdentity.parse(input));
     const { projectId, space } = this.identity;
     if (provider && (provider.identity.projectId !== projectId || provider.identity.space !== space)) {
       throw new MemoryError(403, 'PROJECT_MISMATCH');
@@ -40,15 +40,21 @@ export class MemoryService {
 
   draft(input: unknown) {
     const change = this.mutation.parse(input);
-    if (change.action !== 'delete' && change.record.kind !== 'synthetic') {
+    const observation = !this.identity.space && change.action === 'create' && change.record.kind === 'engineering' &&
+      !change.record.verification && !change.record.evidence.length && !change.record.handoff &&
+      change.record.context?.revision === change.record.provenance.baseRevision;
+    if (change.action !== 'delete' && change.record.kind !== 'synthetic' && !observation) {
       throw new MemoryError(400, 'TRUSTED_RUNNER_REQUIRED');
     }
     return this.stage(change);
   }
 
   async verify(approval: unknown) {
-    this.assertProject(PROJECT);
-    const record = await verifyFixture(approval);
+    if (this.identity.space) this.assertProject(PROJECT);
+    const verified = await verifyFixture(approval);
+    const record = recordFor(this.identity.projectId).parse({
+      ...verified, provenance: { ...verified.provenance, projectId: this.identity.projectId },
+    });
     return this.stage({ action: 'create', record });
   }
 
@@ -101,13 +107,17 @@ export class MemoryService {
       } else {
         if (!current || current.revision !== change.revision) throw new MemoryError(409, 'STALE_REVISION');
         if (current.record.kind !== 'synthetic') throw new MemoryError(403, 'SYNTHETIC_ONLY');
-        if (change.action === 'delete') return await provider.remove(id);
+        if (change.action === 'delete') {
+          if (!provider.remove) throw new MemoryError(405, 'UNSUPPORTED_OPERATION');
+          return await provider.remove(id, change.revision);
+        }
         if (current.record.kind !== change.record.kind) throw new MemoryError(409, 'KIND_MISMATCH');
       }
-      if (change.record.kind === 'engineering' && !this.receipts.matches(change.record)) {
+      if (change.record.kind === 'engineering' && change.record.verification && !this.receipts.matches(change.record)) {
         this.receipts.attest(change.record);
       }
-      return await provider.saveApproved(change.record);
+      return change.action === 'correct' ? await provider.saveApproved(change.record, change.revision)
+        : await provider.saveApproved(change.record);
     } finally {
       this.busy.delete(id);
     }

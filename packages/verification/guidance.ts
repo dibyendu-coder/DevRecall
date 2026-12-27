@@ -1,16 +1,17 @@
 import { z } from 'zod';
 import { EngineeringContext, type Context } from '../contracts/guidance.js';
-import { PROJECT } from '../contracts/memory.js';
+import { PROJECT, ProjectId } from '../contracts/project.js';
 import type { ProjectMemory, SearchCoverage } from '../geniffy/index.js';
 import { checkFields } from '../geniffy/safety.js';
 import type { MemoryService } from '../geniffy/service.js';
 import { MemoryError, safeError } from '../geniffy/client.js';
 
 const phrase = z.string().trim().min(2).max(260);
-export const GuidanceRequest = z.strictObject({
-  projectId: z.literal(PROJECT), problem: phrase, approach: phrase.optional(),
+export const guidanceFor = (projectId: string) => z.strictObject({
+  projectId: z.literal(ProjectId.parse(projectId)), problem: phrase, approach: phrase.optional(),
   context: EngineeringContext.default({}),
 });
+export const GuidanceRequest = guidanceFor(PROJECT);
 type Request = z.infer<typeof GuidanceRequest>;
 type Source = Awaited<ReturnType<ProjectMemory['get']>>;
 type Freshness = 'current' | 'potentially_stale' | 'stale' | 'unknown';
@@ -137,6 +138,7 @@ export function evaluate(input: Request, sources: Source[], attested: (record: S
 }
 
 export async function advise(service: MemoryService, input: Request) {
+  service.assertProject(input.projectId);
   checkFields(input);
   try {
     const provider = service.memory;

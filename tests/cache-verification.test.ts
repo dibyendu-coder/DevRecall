@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { legacy } from './binding.js';
 import { MemoryRecord, PROJECT } from '../packages/contracts/memory.js';
 import { cacheContext, cacheProblem, verifyCache } from '../packages/verification/cache.js';
 import { evaluate } from '../packages/verification/guidance.js';
@@ -16,7 +17,7 @@ it('ties each controlled failure to its own execution and accepts a first-attemp
   expect(firstAttempt.failedApproaches).toEqual([]);
   expect(MemoryRecord.safeParse({...record, failedApproaches: []}).success).toBe(false);
   expect(MemoryRecord.safeParse({...record, failedApproaches: [...record.failedApproaches].reverse()}).success).toBe(false);
-  expect(() => new MemoryService().draft({action:'create', record:firstAttempt})).toThrow('TRUSTED_RUNNER_REQUIRED');
+  expect(() => new MemoryService(legacy).draft({action:'create', record:firstAttempt})).toThrow('TRUSTED_RUNNER_REQUIRED');
   const source = {
     record: MemoryRecord.parse({...record, approval:'approved'}),
     recordId: record.provenance.recordId, provider: 'geniffy', sourceId: 'test-cache',

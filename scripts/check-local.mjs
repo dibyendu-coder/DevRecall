@@ -6,13 +6,15 @@ import { buildServer } from '../dist/apps/api/server.js';
 import { runtime } from '../dist/apps/api/runtime.js';
 
 const {config,service}=runtime({});
+service.assertProject('devrecall_project');
 const api=buildServer(config,false,service,false);
 const start=new Date().toISOString();
 const rss=()=>Math.round(process.memoryUsage().rss/1048576*10)/10;
 async function check() {
   const origin=await api.listen({host:'127.0.0.1',port:0});
   const get=async path=>{
-    const response=await fetch(origin+path,{headers:{'x-devrecall-client':'cli'},redirect:'error'});
+    const response=await fetch(origin+path,{headers:{'x-devrecall-client':'cli',
+      'x-devrecall-binding':config.binding.capability,'x-devrecall-project':service.identity.projectId},redirect:'error'});
     assert.ok(response.ok);
     return response.json();
   };

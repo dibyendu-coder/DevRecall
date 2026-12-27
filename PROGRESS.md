@@ -75,3 +75,9 @@ See [integration](docs/geniffy-integration.md), [architecture](docs/architecture
 - Done — Corrected the bounded retrieval decision, surfaced incomplete and conflicting evidence across clients, and added 18 regression cases. All 79 cases passed across the full suite and isolated Windows rerun. Type-checking, production build and installed CLI smoke passed. See the [Phase 1B report](docs/production/phase-1b-report.md).
 - Next — Maintainer review and explicit approval before Phase 2.
 - Broken — No unresolved Phase 1B regression failure. Live Geniffy verification and cross-platform release checks remain open. Public release remains blocked. No shared handoff was saved.
+
+## Production Phase 2 · project bindings and isolation
+
+- Done — Added explicit worktree registration, binding checks across the CLI, API and dashboard, project-specific record validation and isolated receipt handling. Verified 91 distinct tests across the suite and one focused rerun, type checking, production build and an offline tarball install on Windows. See the [Phase 2 report](docs/production/phase-2-report.md).
+- Next — Maintainer review of the conditional result and explicit approval before Phase 3.
+- Broken — Live restricted-space authorization, native agent scope checks, minimum-runtime and cross-platform validation remain open. Public release stays blocked. No shared handoff was saved.

@@ -1,6 +1,7 @@
 import { NotFoundError } from 'geniffy';
 import { z } from 'zod';
-import { MemoryRecord, PROJECT, RecordId, type RecordData } from '../contracts/memory.js';
+import { Identity } from '../contracts/project.js';
+import { recordFor, PROJECT, RecordId, type RecordData } from '../contracts/memory.js';
 import { checkScope, clientFor, MemoryError } from './client.js';
 import { checkFields, checkText, hash } from './safety.js';
 import { Receipts } from '../verification/receipts.js';
@@ -31,18 +32,28 @@ function metadata(raw: unknown, recordId: string) {
   };
 }
 
-export function projectMemory(key: string, space: string, receipts = new Receipts()) {
-  if (space !== PROJECT) throw new MemoryError(403, 'INVALID_PROJECT');
-  const mem = clientFor(key).space(PROJECT);
+export function projectMemory(key: string, input: Identity, local?: Receipts) {
+  const result = Identity.safeParse(input);
+  if (!result.success) throw new MemoryError(403, 'INVALID_PROJECT');
+  const identity = Object.freeze(result.data);
+  const { projectId, space } = identity;
+  const receipts = local ?? new Receipts(projectId);
+  if (receipts.projectId !== projectId) throw new MemoryError(403, 'INVALID_PROJECT');
+  const MemoryRecord = recordFor(projectId);
+  const labels: Record<string, string> = projectId === PROJECT ? { app } : { app, project: projectId };
+  const inScope = (value?: string) => value === projectId || (value === undefined && projectId === PROJECT);
+  const mem = clientFor(key).space(space);
   const connect = async () => {
-    await checkScope(mem);
-    return { connectivity: 'verified', space: PROJECT, restricted: true };
+    await checkScope(mem, space);
+    return { connectivity: 'verified', space, restricted: true };
   };
 
   async function status(id: string) {
     checkText(id);
     await connect();
-    return metadata(await mem.sources.get(lookup(id)), id);
+    const source = await mem.sources.get(lookup(id));
+    if (!inScope(source.labels?.project)) throw new MemoryError(502, 'INVALID_SOURCE');
+    return metadata(source, id);
   }
 
   async function get(id: string) {
@@ -81,13 +92,13 @@ export function projectMemory(key: string, space: string, receipts = new Receipt
   }
 
   return {
-    connect, get, find, status,
+    identity, receipts, connect, get, find, status,
     async recentIncidents() {
       await connect();
-      const page = await mem.sources.list({ limit: 10, labels: { app, kind: ['engineering', 'synthetic'] } });
+      const page = await mem.sources.list({ limit: 10, labels: { ...labels, kind: ['engineering', 'synthetic'] } });
       const items = page.sources.map(raw => {
         const id = RecordId.parse(raw.labels?.record);
-        if (raw.labels?.app !== app || !['engineering', 'synthetic'].includes(raw.labels?.kind ?? '')) {
+        if (!inScope(raw.labels?.project) || raw.labels?.app !== app || !['engineering', 'synthetic'].includes(raw.labels?.kind ?? '')) {
           throw new MemoryError(502, 'INVALID_SOURCE_INDEX');
         }
         checkText(id);
@@ -99,13 +110,13 @@ export function projectMemory(key: string, space: string, receipts = new Receipt
       if (incident) checkText(incident);
       await connect();
       const page = await mem.sources.list({
-        limit: 10, labels: { app, kind: 'handoff', ...(incident ? { incident } : {}) },
+        limit: 10, labels: { ...labels, kind: 'handoff', ...(incident ? { incident } : {}) },
       });
       const items = page.sources.map(raw => {
         const id = RecordId.parse(raw.labels?.record);
         const linked = RecordId.parse(raw.labels?.incident);
         const parent = RecordId.optional().parse(raw.labels?.parent);
-        if (raw.labels?.app !== app || raw.labels?.kind !== 'handoff' || (incident && linked !== incident)) {
+        if (!inScope(raw.labels?.project) || raw.labels?.app !== app || raw.labels?.kind !== 'handoff' || (incident && linked !== incident)) {
           throw new MemoryError(502, 'INVALID_HANDOFF_INDEX');
         }
         checkFields([id, linked, parent]);
@@ -119,7 +130,7 @@ export function projectMemory(key: string, space: string, receipts = new Receipt
     async search(query: string, report?: (coverage: SearchCoverage) => void) {
       checkText(query);
       await connect();
-      const hits = await mem.search(query, { labels: { app }, limit: searchLimit });
+      const hits = await mem.search(query, { labels, limit: searchLimit });
       if (!Array.isArray(hits) || hits.length > searchLimit) throw new MemoryError(502, 'INVALID_SEARCH');
       const coverage: SearchCoverage = {
         returned: hits.length, limitReached: hits.length === searchLimit, invalid: 0, conflicts: [],
@@ -130,6 +141,7 @@ export function projectMemory(key: string, space: string, receipts = new Receipt
         const id = RecordId.safeParse(hit?.source?.labels?.record);
         const source = sourceId.safeParse(hit?.source?.id);
         if (!id.success || !source.success || hit.source?.labels?.app !== app ||
+            !inScope(hit.source?.labels?.project) ||
             !['current', 'clash'].includes(hit.status)) {
           coverage.invalid++;
           continue;
@@ -160,7 +172,7 @@ export function projectMemory(key: string, space: string, receipts = new Receipt
     async briefing(query: string) {
       checkText(query);
       await connect();
-      const text = await mem.briefing({ cue: query, project: PROJECT });
+      const text = await mem.briefing({ cue: query, project: projectId });
       checkText(text);
       return { text, trust: 'untrusted' };
     },
@@ -175,7 +187,7 @@ export function projectMemory(key: string, space: string, receipts = new Receipt
       const id = parsed.provenance.recordId;
       const source = await mem.memories.add({
         ...lookup(id), text: JSON.stringify(parsed), labels: {
-          app, record: id, kind: parsed.kind,
+          ...labels, record: id, kind: parsed.kind,
           ...(parsed.handoffDetails ? { incident: parsed.handoffDetails.incident.recordId } : {}),
           ...(parsed.handoffDetails?.parent ? { parent: parsed.handoffDetails.parent.recordId } : {}),
         },

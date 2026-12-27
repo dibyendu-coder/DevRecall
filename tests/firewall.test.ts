@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { legacyProfile, legacy } from './binding.js';
 import { readConfig } from '../apps/api/config.js';
 import { buildServer } from '../apps/api/server.js';
 import { briefingMarkdown } from '../apps/cli/briefing.js';
@@ -16,7 +17,7 @@ import { advise } from '../packages/verification/guidance.js';
 const input = { projectId: PROJECT, problem, approach: approaches.attempt, context: fixtureContext() } as const;
 let template: RecordData;
 beforeAll(async () => {
-  const draft = await new MemoryService().verify({ fixture: 'delay', approveTests: true });
+  const draft = await new MemoryService(legacy).verify({ fixture: 'delay', approveTests: true });
   template = MemoryRecord.parse(draft.preview.record);
 }, 20000);
 afterEach(() => {
@@ -56,8 +57,8 @@ function scenario(count: number, dissentAt?: number) {
     throw new Error('Unexpected provider operation');
   });
   vi.stubGlobal('fetch', transport);
-  const provider = projectMemory('offline-test', PROJECT);
-  const service = new MemoryService(provider);
+  const provider = projectMemory('offline-test', legacy);
+  const service = new MemoryService(legacy, provider);
   // Isolate the decision from this machine's receipt directory.
   const attestation = vi.spyOn(service.receipts, 'matches').mockReturnValue(true);
   return { service, provider, transport, hits, pages, records, attestation };
@@ -220,13 +221,14 @@ it('sanitizes search failure and rejects malformed search envelopes', async () =
 
 it('preserves incomplete outcomes in the API, rendered dashboard and CLI', async () => {
   const { service } = scenario(7, 6);
-  const app = buildServer(readConfig({}), false, service);
+  const session = legacyProfile();
+  const app = buildServer(readConfig({}, session.profile), false, service);
   try {
     const url = await app.listen({ host: '127.0.0.1', port: 0 });
     for (const route of ['check', 'advise', 'context', 'fixes']) {
       const noProposal = route === 'fixes' || route === 'context';
       const response = await app.inject({ method: 'POST', url: '/memory/' + route,
-        headers: { 'x-devrecall-client': 'cli' }, payload: noProposal ? { ...input, approach: undefined } : input });
+        headers: session.headers, payload: noProposal ? { ...input, approach: undefined } : input });
       expect(response.statusCode).toBe(200);
       const data = response.json();
       expect(data).toMatchObject({ outcome: noProposal ? 'UNKNOWN' : 'WARN', incomplete: true, inspected: 6 });
@@ -239,12 +241,13 @@ it('preserves incomplete outcomes in the API, rendered dashboard and CLI', async
     }
     const run = (args: string[]) => promisify(execFile)(process.execPath,
       ['--import', 'tsx', 'apps/cli/main.ts', ...args],
-      { env: { SystemRoot: process.env.SystemRoot, DEVRECALL_API_URL: url }, timeout: 10000 });
+      { env: { ...session.env, DEVRECALL_API_URL: url }, timeout: 10000 });
     await expect(run(['check', '--fixture', 'delay', '--approach', input.approach])).rejects
       .toMatchObject({ code: 3, stdout: expect.stringContaining('"incomplete": true') });
     await expect(run(['fixes', '--fixture', 'delay', '--format', 'markdown'])).rejects
       .toMatchObject({ code: 4, stdout: expect.stringContaining('Incomplete evidence') });
   } finally {
+    session.close();
     await app.close();
   }
 }, 30000);

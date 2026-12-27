@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest';
 import { buildServer } from '../apps/api/server.js';
+import { binding, browser } from './binding.js';
 import { readConfig } from '../apps/api/config.js';
 
 const host = '127.0.0.1:5173';
-const dashboard = { host, 'x-devrecall-client': 'dashboard', 'sec-fetch-site': 'same-origin' };
+const dashboard = { host, ...browser, 'sec-fetch-site': 'same-origin' };
 
 it('admits only scoped same-origin dashboard reads', async () => {
-  const app = buildServer(readConfig({}));
+  const app = buildServer(readConfig({}, binding));
   try {
     const get = await app.inject({ url:'/memory/connection', headers:dashboard });
     expect(get.statusCode).toBe(503);
@@ -27,7 +28,7 @@ it('admits only scoped same-origin dashboard reads', async () => {
 });
 
 it('rejects browser access to all local write and execution entry points', async () => {
-  const app = buildServer(readConfig({}), false, undefined, true);
+  const app = buildServer(readConfig({}, binding), false, undefined, true);
   try {
     for (const url of ['/memory/handoffs','/memory/drafts','/memory/drafts/test/approve','/memory/verify','/memory/briefing']) {
       const response = await app.inject({ method:'POST', url, headers:{...dashboard,origin:'http://' + host}, payload:{} });

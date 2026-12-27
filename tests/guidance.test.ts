@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { binding, legacy, cli } from './binding.js';
 import { readConfig } from '../apps/api/config.js';
 import { buildServer } from '../apps/api/server.js';
 import { syntheticIncident } from '../apps/cli/memory.js';
@@ -13,9 +14,9 @@ import { approaches, fixtureContext, problem } from '../packages/verification/fi
 import { advise, evaluate, freshness, GuidanceRequest } from '../packages/verification/guidance.js';
 
 const directory = mkdtempSync(join(tmpdir(), 'devrecall-receipts-'));
-const receipts = new Receipts(directory);
-const provider = projectMemory('offline-test', PROJECT, receipts);
-const service = new MemoryService(provider, receipts);
+const receipts = new Receipts(PROJECT, directory);
+const provider = projectMemory('offline-test', legacy, receipts);
+const service = new MemoryService(legacy, provider);
 const input = GuidanceRequest.parse({ projectId: PROJECT, problem, approach: approaches.attempt, context: fixtureContext() });
 let record: RecordData;
 let draft: ReturnType<MemoryService['draft']>;
@@ -60,11 +61,11 @@ it('binds approval to the exact runner record and refuses fabricated public clai
 });
 
 it('rejects an arbitrary command, a missing opt-in and unknown fixtures', async () => {
-  const api = buildServer(readConfig({}), false, service);
+  const api = buildServer(readConfig({}, binding), false, service);
   try {
     for (const payload of [{ fixture:'delay', approveTests:true, command:'node arbitrary.js' },
       { fixture:'delay' }, { fixture:'../delay', approveTests:true }]) {
-      const response = await api.inject({method:'POST',url:'/memory/verify',headers:{'x-devrecall-client':'cli'},payload});
+      const response = await api.inject({method:'POST',url:'/memory/verify',headers:cli,payload});
       expect(response.statusCode).toBe(400);
     }
   } finally { await api.close(); }
@@ -105,7 +106,7 @@ it('classifies missing, changed and identical contexts and downgrades stale retr
 });
 
 it('returns unknown for an unavailable provider and conflicting search responses', async () => {
-  expect((await advise(new MemoryService(),input)).outcome).toBe('UNKNOWN');
+  expect((await advise(new MemoryService(legacy),input)).outcome).toBe('UNKNOWN');
   const search = vi.spyOn(provider,'search').mockRejectedValueOnce(new Error('private failure'));
   try {
     const result = await advise(service,input);

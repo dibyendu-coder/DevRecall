@@ -5,7 +5,16 @@ import type { ProjectMemory } from '../../packages/geniffy/index.js';
 import type { evaluate } from '../../packages/verification/guidance.js';
 import type { resumeHandoff } from '../../packages/handoff/service.js';
 
-export const projectId = 'devrecall_project';
+import { Identity, PROJECT } from '../../packages/contracts/project.js';
+
+export let projectId: string;
+export let legacy = false;
+export async function loadProject() {
+  const identity = Identity.parse(await request('/memory/project'));
+  if (projectId && projectId !== identity.projectId) throw Error('PROJECT_MISMATCH');
+  projectId = identity.projectId;
+  legacy = projectId === PROJECT;
+}
 export const demoId = 'DR-d8e0bbfb-7439-496d-aea6-b7a83e185582';
 export type IncidentList = Awaited<ReturnType<ProjectMemory['recentIncidents']>>;
 export type Source = Awaited<ReturnType<ProjectMemory['get']>>;
@@ -24,10 +33,10 @@ export async function request<T>(path: string, body?: unknown, signal?: AbortSig
   const deadline = AbortSignal.timeout(26000);
   const response = await fetch(path, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { 'x-devrecall-client': 'dashboard', ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    headers: { 'x-devrecall-client': 'dashboard', ...(projectId ? { 'x-devrecall-project': projectId } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
-    cache: 'no-store',
+    cache: 'no-store', redirect: 'error',
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || data === null) throw new Error(data?.error?.code ?? 'API_UNAVAILABLE');
@@ -52,6 +61,7 @@ export function useData<T>(path: string | undefined, version = 0): { data?: T; e
 export function errorMessage(error: unknown) {
   const code = error instanceof Error ? error.message : '';
   if (code === 'SOURCE_NOT_FOUND' || code === 'HANDOFF_NOT_FOUND') return 'This record could not be found in Geniffy.';
+  if (code === 'PROJECT_MISMATCH') return 'Project binding changed. Check the API and reload.';
   if (code === 'UNSAFE_CONTENT') return 'Remove credential-like or sensitive text before sending this request.';
   if (code === 'INVALID_REQUEST') return 'Check the required fields and context format.';
   if (code === 'MEMORY_DISABLED' || code.startsWith('PROVIDER_')) return 'Geniffy is unavailable. Check the project connection and try again.';

@@ -3,6 +3,7 @@ import { mkdtemp, copyFile, writeFile, rm, link } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildServer } from '../apps/api/server.js';
+import { binding, legacy, cli } from './binding.js';
 import { readConfig } from '../apps/api/config.js';
 import { PROJECT } from '../packages/contracts/memory.js';
 import { projectMemory } from '../packages/geniffy/index.js';
@@ -12,7 +13,7 @@ import { profile, candidate } from '../packages/benchmark/agent.js';
 import { readPair, reports } from '../packages/benchmark/reports.js';
 import { counts, executeSnapshot, parseReceipt, verifyRepository } from '../packages/verification/repository.js';
 
-const headers={'x-devrecall-client':'cli'};
+const headers=cli;
 afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
 
 it('refuses wildcard and nonlocal binds',()=>{
@@ -20,7 +21,7 @@ it('refuses wildcard and nonlocal binds',()=>{
 });
 
 it('blocks rebinding, cross-site clients, oversized posts and request ID reflection',async()=>{
-  const app=buildServer(readConfig({}));
+  const app=buildServer(readConfig({}, binding));
   try{
     for(const bad of [{host:'attacker.example'},{origin:'null'},{'sec-fetch-site':'cross-site'}]){
       const response=await app.inject({url:'/memory/benchmarks',headers:{...headers,...bad}});
@@ -36,7 +37,7 @@ it('blocks rebinding, cross-site clients, oversized posts and request ID reflect
 });
 
 it('bounds execution requests and never offers a remote repository runner',async()=>{
-  const app=buildServer(readConfig({}));
+  const app=buildServer(readConfig({}, binding));
   try{
     for(let i=0;i<5;i++){
       const response=await app.inject({method:'POST',url:'/memory/verify',headers,payload:{root:'.',approveTests:true}});
@@ -51,7 +52,7 @@ it('recovers on the next read after the actual SDK request deadline on a stalled
     init.signal!.addEventListener('abort',()=>reject(init.signal!.reason),{once:true});
   })).mockResolvedValueOnce(Response.json({limited:true,space:PROJECT}));
   vi.stubGlobal('fetch',stub);
-  const app=buildServer(readConfig({}),false,new MemoryService(projectMemory('test',PROJECT)));
+  const app=buildServer(readConfig({}, binding),false,new MemoryService(legacy,projectMemory('test',legacy)));
   try {
     const first=await app.inject({headers,url:'/memory/connection'});
     expect(first.statusCode).toBe(504);
@@ -134,16 +135,16 @@ it('executes approved Node snapshots, binds the evidence to both files and disca
       await copyFile(join(fixture,'cases.mjs'),join(dir,options.test));
       await copyFile(join(fixture,dir===root?'fixed.mjs':'base.mjs'),join(dir,options.source));
     }
-    const {digest,...receipt}=await verifyRepository({...options,baseRoot,root});
+    const {digest,...receipt}=await verifyRepository({...options,baseRoot,root},PROJECT);
     expect(receipt.red.exit).toBe(1);
     expect(receipt.green.passed).toBe(5);
     const body=JSON.stringify(receipt);
     expect(body).not.toContain(root);
     expect(body).not.toContain('page 1');
-    expect(parseReceipt(body,digest).digest).toBe(hash(body));
-    expect(()=>parseReceipt(body+' ',digest)).toThrow('RECEIPT_MISMATCH');
+    expect(parseReceipt(body,digest,PROJECT).digest).toBe(hash(body));
+    expect(()=>parseReceipt(body+' ',digest,PROJECT)).toThrow('RECEIPT_MISMATCH');
     await writeFile(join(root,options.test),'\n',{flag:'a'});
-    await expect(verifyRepository({...options,baseRoot,root})).rejects.toThrow();
+    await expect(verifyRepository({...options,baseRoot,root},PROJECT)).rejects.toThrow();
   }finally{
     for(const path of [root,baseRoot])await rm(path,{recursive:true,force:true});
   }

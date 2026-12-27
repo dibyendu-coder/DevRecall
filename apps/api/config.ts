@@ -1,3 +1,4 @@
+import type { Binding } from '../../packages/geniffy/bindings.js';
 import { z } from 'zod';
 
 const environment = z.object({
@@ -7,7 +8,7 @@ const environment = z.object({
   GENIFFY_API_KEY: z.string().trim().default(''),
 });
 
-export function readConfig(env: NodeJS.ProcessEnv) {
+export function readConfig(env: NodeJS.ProcessEnv, binding?: Binding) {
   const result = environment.safeParse(env);
   if (!result.success) {
     const fields = result.error.issues.map(issue => issue.path.join('.'));
@@ -15,7 +16,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   }
   const config = result.data;
   return {
-    host: config.HOST, port: config.PORT,
+    binding, host: config.HOST, port: config.PORT,
     credentialsConfigured: Boolean(config.GENIFFY_API_KEY),
     projectSpaceConfigured: Boolean(config.GENIFFY_SPACE),
   };

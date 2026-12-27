@@ -26,9 +26,8 @@ export function clientFor(key: string) {
 }
 
 // SDK 0.8.0 forwards /v1/me verbatim but omits the documented limited flag in its type.
-const restricted = z.object({ limited: z.literal(true), space: z.literal(PROJECT) });
-
-export async function checkScope(bound: Geniffy) {
+export async function checkScope(bound: Geniffy, space: string) {
+  const restricted = z.object({ limited: z.literal(true), space: z.literal(space) });
   if (!restricted.safeParse(await bound.me()).success) {
     throw new MemoryError(403, 'RESTRICTED_PROJECT_KEY_REQUIRED');
   }
@@ -36,8 +35,8 @@ export async function checkScope(bound: Geniffy) {
 
 export async function checkIsolation(client: Geniffy) {
   // The default identity must itself resolve to the project. Never read unscoped content.
-  await checkScope(client);
-  await checkScope(client.space(PROJECT));
+  await checkScope(client, PROJECT);
+  await checkScope(client.space(PROJECT), PROJECT);
   try {
     await client.space('devrecall_isolation_control').me();
   } catch (error) {

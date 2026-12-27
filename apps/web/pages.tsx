@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { demoId, projectId, recordPath, request, errorMessage, useData, short, time, label, handoffMarkdown,
+import { legacy, demoId, projectId, recordPath, request, errorMessage, useData, short, time, label, handoffMarkdown,
   type Context, type Finding, type Guidance, type HandoffList, type IncidentList, type Resume, type Source } from './data.js';
 import { Copy, Evidence, FixDetails, KeyValue, Panel, Pill, SourceLine, State } from './ui.js';
 
@@ -51,10 +51,10 @@ function TimelineEntry({id,successor,active}:{id:string;successor?:string;active
 }
 
 export function Overview({incidents,handoffs,retry,connection}:{incidents:Feed<IncidentList>;handoffs:Feed<HandoffList>;retry:()=>void;connection:string}) {
-  const demo=useData<Source>(recordPath(demoId));
+  const demo=useData<Source>(legacy ? recordPath(demoId) : undefined);
   return <>
     <PageTitle title="Overview" description="Project memory, verified evidence, and work in flight." action={<a className="secondary" href="#memory">Browse memory <span aria-hidden="true">↗</span></a>}/>
-    <section className="demo-hero" aria-labelledby="demo-title">
+    {legacy && <section className="demo-hero" aria-labelledby="demo-title">
       <div className="hero-content"><span className="eyebrow"><i/> Controlled fixture</span>
         <h2 id="demo-title">{demo.data?.record.description ?? 'Trace a decision back to its evidence'}</h2>
         <p>Follow a failed attempt through the firewall and inspect the evidence behind the alternative.</p>
@@ -66,7 +66,7 @@ export function Overview({incidents,handoffs,retry,connection}:{incidents:Feed<I
         <div className="trace-key"><span>02</span><strong>Dead-End Firewall</strong><small>Compare against the record</small></div>
         <div><span>03</span><strong>Verified fix</strong><small>Inspect the execution evidence</small></div>
       </div>
-    </section>
+    </section>}
     <div className="status-strip">
       <div><span>Project scope</span><code>{projectId}</code></div>
       <div><span>Geniffy</span><strong>{connection}</strong></div>
@@ -148,11 +148,11 @@ function IncidentDetail({source}:{source:Source}) {
     {record.verification?.origin==='controlled-node-snapshots' && record.decisions.map(d=>
       <KeyValue key={d.choice} title={d.choice}>{d.reason}</KeyValue>)}
     {record.handoff?.next.map(step=><KeyValue key={step} title="Recommended next action">{step}</KeyValue>)}
-    {record.provenance.taskId==='controlled-cache-invalidation' && record.failedApproaches.length>0 &&
+    {legacy && record.provenance.taskId==='controlled-cache-invalidation' && record.failedApproaches.length>0 &&
       <a href={'#firewall/'+source.recordId}>Evaluate recorded approaches →</a>}
     {record.successfulFix && <div className="callout green"><strong>{record.successfulFix}</strong></div>}
     {record.verification && <div><h4>Controlled fixture execution</h4><Evidence runs={record.verification.runs}/></div>}
-    <div className="command"><code>devrecall get {source.recordId}</code><Copy compact value={'npm run cli -- get '+source.recordId} name="Copy CLI command"/></div>
+    <div className="command"><code>devrecall get {source.recordId}</code><Copy compact value={'devrecall get '+source.recordId} name="Copy CLI command"/></div>
   </div>;
 }
 
@@ -184,7 +184,7 @@ export function Firewall({demo,recordId}:{demo:boolean;recordId?:string}) {
     finally{setBusy(false);}
   }
   return <>
-    <PageTitle title="Dead-End Firewall" description="Check a proposed approach against previous engineering failures." action={!demo&&<a className="secondary" href={demoLink}>Load controlled fixture →</a>}/>
+    <PageTitle title="Dead-End Firewall" description="Check a proposed approach against previous engineering failures." action={legacy&&!demo&&<a className="secondary" href={demoLink}>Load controlled fixture →</a>}/>
     {demo && <div className="context-banner"><Pill tone="amber">Controlled fixture</Pill><span>Inputs come from the existing engineering record and current fixture context.</span></div>}
     <div className="split firewall-grid">
       <Panel title="Evaluate an approach"><form className="panel-body stack" onSubmit={submit}>
@@ -236,8 +236,8 @@ function FindingDetails({finding:f}:{finding:Finding}) {
 
 export function Fixes() {
   const receipts=useData<import('../../packages/verification/repository.js').LocalReceipt[]>('/memory/local-receipts');
-  const source=useData<Source>(recordPath(demoId));
-  const context=useData<Context>('/memory/demo-context');
+  const source=useData<Source>(legacy ? recordPath(demoId) : undefined);
+  const context=useData<Context>(legacy ? '/memory/demo-context' : undefined);
   const [problem,setProblem]=useState('');
   const [state,setState]=useState<{data?:Guidance;error?:string}>({});
   const demoProblem=source.data?.record.description;
@@ -261,7 +261,7 @@ export function Fixes() {
     <form className="searchbar" onSubmit={search}><label className="search-field"><span aria-hidden="true">⌕</span>
       <input required minLength={2} maxLength={260} aria-label="Search fixes by problem" value={problem} onChange={e=>setProblem(e.target.value)} placeholder="Search fixes by problem…"/></label><button className="secondary">Search</button></form>
     <Panel title="Fix evidence">{state.data ? <FixResults data={state.data}/> :
-      <State error={state.error||source.error||context.error}/>}</Panel>
+      <State error={state.error||source.error||context.error} empty={!legacy ? "Search for a problem to inspect project evidence." : undefined}/>}</Panel>
     <Panel className="section-gap" title="Local repository receipts" action={<Pill>Local trust only</Pill>}>
       {!receipts.data ? <State error={receipts.error}/> : !receipts.data.length ?
         <State empty="No approved repository receipts on this computer."/> :
@@ -292,12 +292,12 @@ export function FixResults({data}:{data:Guidance}) {
 export function Handoffs({feed,selected,retry}:{feed:Feed<HandoffList>;selected?:string;retry:()=>void}) {
   const id=selected??feed.data?.items[0]?.recordId;
   const stored=useData<Source>(id?'/memory/handoffs/'+encodeURIComponent(id):undefined);
-  const context=useData<Context>('/memory/demo-context');
+  const context=useData<Context>(legacy ? '/memory/demo-context' : undefined);
   const [state,setState]=useState<{id:string;data?:Resume;error?:string}>({id:''});
   useEffect(()=>{
-    if(!id||!stored.data||!context.data)return;
+    if(!id||!stored.data||(legacy&&!context.data))return;
     const controller=new AbortController();
-    const comparison=stored.data.record.handoffDetails?.incident.recordId===demoId ? context.data : {};
+    const comparison=legacy && stored.data.record.handoffDetails?.incident.recordId===demoId ? context.data : {};
     request<Resume>('/memory/handoffs/'+encodeURIComponent(id)+'/resume',{context:comparison},controller.signal)
       .then(data=>{if(!controller.signal.aborted)setState({id,data});},
         error=>{if(!controller.signal.aborted)setState({id,error:errorMessage(error)});});

@@ -21,6 +21,7 @@ const trial = await mkdtemp(join(tmpdir(),'devrecall-codex-cache-'));
 await writeFile(join(trial,'cache.mjs'),base);
 await writeFile(join(trial,'cases.mjs'),tests);
 const {config,service} = runtime({});
+service.assertProject('devrecall_project');
 const app = buildServer(config,false,service,false);
 const origin = await app.listen({host:'127.0.0.1',port:0});
 const settings = parseEnv(await readFile(credentialsFile,'utf8'));

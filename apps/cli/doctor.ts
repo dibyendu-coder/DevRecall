@@ -1,4 +1,4 @@
-import { PROJECT } from '../../packages/contracts/memory.js';
+import { resolveBinding } from '../../packages/geniffy/bindings.js';
 import { readMemorySettings } from '../../packages/geniffy/location.js';
 
 export function doctor(engine: string) {
@@ -12,20 +12,25 @@ export function doctor(engine: string) {
 
   let readable = true;
   try {
+    const binding = resolveBinding();
+    console.log('Project binding: ' + (binding?.identity.projectId ?? 'missing'));
+    if (!binding) console.log('Run devrecall project bind in a Git worktree to enable project commands.');
     const settings = readMemorySettings(process.env);
     const space = settings.GENIFFY_SPACE?.trim();
     const keyPresent = Boolean(settings.GENIFFY_API_KEY?.trim());
+    const mismatch = Boolean(binding && space && settings.GENIFFY_SPACE !== binding.identity.space);
     console.log('DevRecall memory configuration: ' + (!space ? 'missing' :
-      settings.GENIFFY_SPACE === PROJECT ? 'present' : 'unsupported project space'));
+      mismatch ? 'space mismatch' : binding ? 'present' : 'present (unbound, inactive)'));
     console.log('Geniffy credentials: ' + (keyPresent ? 'present (unverified)' : 'missing'));
-    if (!space || !keyPresent || settings.GENIFFY_SPACE !== PROJECT) {
-      console.log('For shared memory, set GENIFFY_SPACE=devrecall_project and supply a restricted key through a private environment or user app.env file.');
+    if (mismatch || Boolean(space) !== keyPresent) readable = false;
+    if (!space || !keyPresent || mismatch) {
+      console.log('Supply the matching GENIFFY_SPACE and a restricted GENIFFY_API_KEY together in a private environment or user app.env.');
     }
   } catch {
     readable = false;
     console.log('DevRecall memory configuration: unreadable');
     console.log('Geniffy credentials: unknown');
-    console.log('Check access to the private DevRecall app.env file and run doctor again.');
+    console.log('Check the Git worktree and private projects.json and app.env files and run doctor again.');
   }
   console.log('Geniffy connectivity: unverified (offline check)');
   return supported && readable;

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { MemoryError } from './client.js';
+import { MemoryError } from '../memory/provider.js';
 
 export function hash(text: string) {
   return createHash('sha256').update(text).digest('hex');

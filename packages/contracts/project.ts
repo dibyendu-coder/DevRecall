@@ -10,3 +10,9 @@ export const Identity = z.strictObject({
 }).refine(({ projectId, space }) => (projectId === PROJECT) === (space.toLowerCase() === PROJECT)
   && (projectId !== PROJECT || space === PROJECT));
 export type Identity = z.infer<typeof Identity>;
+export const LocalIdentity = z.strictObject({
+  projectId: ProjectId.refine(id => id !== PROJECT), provider: z.literal('local'),
+  space: z.never().optional(),
+});
+export const ActiveIdentity = z.union([Identity, LocalIdentity]);
+export type ActiveIdentity = z.infer<typeof ActiveIdentity>;

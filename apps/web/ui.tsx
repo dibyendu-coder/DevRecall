@@ -32,12 +32,12 @@ export function KeyValue({title, children}:{title:string;children:ReactNode}) {
 export function SourceLine({source}: {source: Source}) {
   return <div className="meta-grid">
     <KeyValue title="Record"><code title={source.recordId}>{short(source.recordId)}</code> <Copy compact value={source.recordId} name="Copy record ID"/></KeyValue>
-    <KeyValue title="Geniffy source"><code title={source.sourceId}>{short(source.sourceId)}</code> <Copy compact value={source.sourceId} name="Copy source ID"/></KeyValue>
+    <KeyValue title="Provider source"><code title={source.sourceId}>{short(source.sourceId)}</code> <Copy compact value={source.sourceId} name="Copy source ID"/></KeyValue>
     <KeyValue title="Recorded by"><span>{source.record.provenance.agent.client}</span> <code>{short(source.record.provenance.agent.sessionId)}</code></KeyValue>
     <KeyValue title="Recorded at">{time(source.record.provenance.recordedAt)}</KeyValue>
   </div>;
 }
-const candidate = {base:'Original implementation', attempt:'Failed approach', solution:'Verified solution'};
+const candidate = {base:'Original implementation', attempt:'Failed approach', solution:'Recorded solution'};
 export function Evidence({ runs }: {runs: readonly Run[]}) {
   if (!runs.length) return <State empty="No recorded execution evidence." />;
   return <div className="evidence">
@@ -66,7 +66,7 @@ export function FixDetails({fix}:{fix:Fix}) {
       <KeyValue title="Affected files">{fix.files?.join(', ') || 'Unknown'}</KeyValue>
       <KeyValue title="Base revision"><code title={fix.provenance.baseRevision}>{short(fix.provenance.baseRevision)}</code> <Copy compact value={fix.provenance.baseRevision} name="Copy revision"/></KeyValue>
       <KeyValue title="Evidence provenance">{fix.provenance.agent.client} · {time(fix.provenance.recordedAt)}</KeyValue>
-      <KeyValue title="Geniffy source"><code>{short(fix.sourceId)}</code> <Copy compact value={fix.sourceId} name="Copy source ID"/></KeyValue>
+      <KeyValue title="Provider source"><code>{short(fix.sourceId)}</code> <Copy compact value={fix.sourceId} name="Copy source ID"/></KeyValue>
     </div>
     {fix.evidence && <div><h4>Controlled fixture execution</h4><Evidence runs={fix.evidence.runs}/></div>}
   </div>;

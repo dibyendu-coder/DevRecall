@@ -1,21 +1,26 @@
 import { homedir } from 'node:os';
-import { resolveBinding } from '../../packages/geniffy/bindings.js';
-import { readMemorySettings } from '../../packages/geniffy/location.js';
+import { localMemory } from '../../packages/memory/local.js';
+import { activeBinding, isCurrent, resolveProject } from '../../packages/geniffy/bindings.js';
+import { credentialFor } from '../../packages/geniffy/credentials.js';
 import { projectMemory } from '../../packages/geniffy/index.js';
 import { MemoryService } from '../../packages/geniffy/service.js';
 import { Receipts } from '../../packages/verification/receipts.js';
 import { readConfig } from './config.js';
 
 export function runtime(env: NodeJS.ProcessEnv, cwd = process.cwd(), home = homedir()) {
-  const binding = resolveBinding(cwd, home);
-  if (!binding) throw Error('PROJECT_UNBOUND');
+  const project = resolveProject(cwd, home);
+  if (!project) throw Error('PROJECT_UNBOUND');
+  if (project.provider.kind === 'none') throw Error('PROVIDER_DISABLED');
+  const binding = activeBinding(project);
   const { identity } = binding;
-  const settings = readMemorySettings(env, home);
-  const config = readConfig(settings, binding);
-  const key = settings.GENIFFY_API_KEY?.trim();
-  const space = settings.GENIFFY_SPACE;
-  if ((space || key) && (space !== identity.space || !key)) throw Error('CREDENTIAL_SCOPE_MISMATCH');
-  const provider = key ? projectMemory(key, identity, new Receipts(identity.projectId, home)) : undefined;
+  const key = project.provider.kind === 'local' ? undefined : credentialFor(project, env, home).key;
+  const config = readConfig({ HOST: env.HOST, PORT: env.PORT, GENIFFY_API_KEY: key, GENIFFY_SPACE: identity.space }, binding, {
+    current: () => isCurrent(project, home),
+    containsSecret: value => Boolean(key && value.includes(key)) || value.includes(binding.capability),
+  });
+  const provider = project.provider.kind === 'local' ? localMemory(project, home)
+    : key && identity.space ? projectMemory(key, { projectId: identity.projectId, space: identity.space },
+      new Receipts(identity.projectId, home)) : undefined;
   const service = new MemoryService(identity, provider, home);
-  return { config, service, allowWrites: settings.DEVRECALL_ALLOW_WRITES === 'true' };
+  return { config, service, allowWrites: env.DEVRECALL_ALLOW_WRITES === 'true' };
 }

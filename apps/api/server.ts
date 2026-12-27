@@ -1,3 +1,4 @@
+import { serverPin } from '../../packages/geniffy/bindings.js';
 import Fastify from 'fastify';
 import { Health } from '../../packages/contracts/index.js';
 import type { readConfig } from './config.js';
@@ -5,7 +6,8 @@ import { MemoryService } from '../../packages/geniffy/service.js';
 import { memoryRoutes } from './memory.js';
 
 export function buildServer(config: ReturnType<typeof readConfig>, logger = false,
-  service = new MemoryService(), allowWrites = false) {
+  service?: MemoryService, allowWrites = false) {
+  const { binding } = config;
   const app = Fastify({
     bodyLimit: 32000, requestTimeout: 15000, requestIdHeader: false,
     logger: logger ? { level: 'info' } : false,
@@ -13,7 +15,8 @@ export function buildServer(config: ReturnType<typeof readConfig>, logger = fals
     ajv: { customOptions: { removeAdditional: false } },
   });
 
-  app.addHook('onSend', async (_request, reply, payload) => {
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (request.routeOptions.url === '/health' && binding) reply.header('x-devrecall-pin', serverPin(binding));
     reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff');
     return payload;
   });
@@ -40,6 +43,11 @@ export function buildServer(config: ReturnType<typeof readConfig>, logger = fals
     },
   }));
 
-  app.register(async api => memoryRoutes(api, config.host, service, allowWrites), { prefix: '/memory' });
+  if (binding) {
+    const active = service ?? new MemoryService(binding.identity);
+    active.assertProject(binding.identity.projectId);
+    if (active.identity.space !== binding.identity.space) throw Error('PROJECT_MISMATCH');
+    app.register(async api => memoryRoutes(api, config.host, active, allowWrites, binding), { prefix: '/memory' });
+  } else if (service) throw Error('PROJECT_UNBOUND');
   return app;
 }

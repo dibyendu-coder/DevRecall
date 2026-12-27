@@ -85,15 +85,18 @@ Codex and OpenCode retrieve project context through Geniffy MCP. The React dashb
 
 ## Run it locally
 
-From the project root on Windows PowerShell with Node 22.17 and npm:
+This development branch requires an explicit local Git worktree binding. Public release remains blocked. See the [Phase 2 migration guide](docs/production/phase-2-migration-guide.md) before using existing credentials or replaying the historical demo.
+
+From the project root on Windows PowerShell with Git, Node.js 22.12+ and npm, use a fresh local test profile for this offline example.
 
 ```powershell
 npm.cmd ci
-if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+npm.cmd run cli -- project bind --id example --space example_private
+npm.cmd run cli -- doctor
 npm.cmd run dev
 ```
 
-Use the existing private restricted key file or configure `GENIFFY_API_KEY` privately as described in the [Geniffy setup guide](docs/geniffy-integration.md). Keep the key server-side and out of Git. In a second terminal, run `npm.cmd run cli -- connection` and open the [local dashboard](http://127.0.0.1:5173/). The [demo walkthrough](docs/demo/walkthrough.md) gives the cache record and exact verification steps.
+Open the [local dashboard](http://127.0.0.1:5173/). Without credentials, remote memory stays disabled. The CLI and API ignore repository `.env` files. Only supply a matching private space and restricted key after verifying scope. The [demo walkthrough](docs/demo/walkthrough.md) applies only to the explicitly bound original project.
 
 Build with `npm.cmd run build`, type-check with `npm.cmd run typecheck`, and run tests with `npm.cmd test -- --maxWorkers=1`.
 

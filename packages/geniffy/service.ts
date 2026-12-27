@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import { Mutation } from '../contracts/memory.js';
+import { Identity, PROJECT } from '../contracts/project.js';
+import { mutationFor, recordFor, type Mutation } from '../contracts/memory.js';
 import { MemoryError } from './client.js';
 import type { ProjectMemory } from './index.js';
 import { checkFields, hash } from './safety.js';
@@ -14,7 +15,23 @@ export class MemoryService {
   private drafts = new Map<string, Draft>();
   private busy = new Set<string>();
 
-  constructor(readonly provider?: ProjectMemory, readonly receipts = new Receipts()) {}
+  readonly identity: Readonly<Identity>;
+  readonly receipts: Receipts;
+  private readonly mutation;
+
+  constructor(input: Identity, readonly provider?: ProjectMemory, readonly home?: string) {
+    this.identity = Object.freeze(Identity.parse(input));
+    const { projectId, space } = this.identity;
+    if (provider && (provider.identity.projectId !== projectId || provider.identity.space !== space)) {
+      throw new MemoryError(403, 'PROJECT_MISMATCH');
+    }
+    this.receipts = provider?.receipts ?? new Receipts(projectId, home);
+    this.mutation = mutationFor(recordFor(projectId));
+  }
+
+  assertProject(projectId: string) {
+    if (projectId !== this.identity.projectId) throw new MemoryError(403, 'PROJECT_MISMATCH');
+  }
 
   get memory() {
     if (!this.provider) throw new MemoryError(503, 'MEMORY_DISABLED');
@@ -22,7 +39,7 @@ export class MemoryService {
   }
 
   draft(input: unknown) {
-    const change = Mutation.parse(input);
+    const change = this.mutation.parse(input);
     if (change.action !== 'delete' && change.record.kind !== 'synthetic') {
       throw new MemoryError(400, 'TRUSTED_RUNNER_REQUIRED');
     }
@@ -30,12 +47,13 @@ export class MemoryService {
   }
 
   async verify(approval: unknown) {
+    this.assertProject(PROJECT);
     const record = await verifyFixture(approval);
     return this.stage({ action: 'create', record });
   }
 
   stageHandoff(record: unknown) {
-    const change = Mutation.parse({ action: 'create', record });
+    const change = this.mutation.parse({ action: 'create', record });
     if (change.action !== 'create' || change.record.kind !== 'handoff') {
       throw new MemoryError(400, 'EXPECTED_HANDOFF');
     }

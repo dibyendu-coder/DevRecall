@@ -24,7 +24,7 @@ export function cacheContext() {
   };
 }
 
-async function reviewed(path: string, expected: string) {
+async function reviewed(path: URL, expected: string) {
   const source = await readFile(path, 'utf8');
   if (hash(source) !== expected) throw new Error('Reviewed cache fixture changed');
   return source;
@@ -67,10 +67,11 @@ async function execute(source: string, harness: string, candidate: 'base' | 'att
 
 // The only executable inputs are the reviewed fixture bytes and these fixed edits.
 export async function verifyCache() {
+  const root = new URL('../../', import.meta.url);
   const [base, harness, fix] = await Promise.all([
-    reviewed('benchmarks/cache/cache.mjs', baseDigest),
-    reviewed('benchmarks/cache/cases.mjs', harnessDigest),
-    reviewed('docs/verification/cache-discovery/candidate-1.mjs', fixDigest),
+    reviewed(new URL('benchmarks/cache/cache.mjs', root), baseDigest),
+    reviewed(new URL('benchmarks/cache/cases.mjs', root), harnessDigest),
+    reviewed(new URL('docs/verification/cache-discovery/candidate-1.mjs', root), fixDigest),
   ]);
   const candidates = [
     {

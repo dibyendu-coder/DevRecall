@@ -18,6 +18,7 @@ const ms = start => Math.round(performance.now()-start);
 
 async function recall() {
   const {service} = runtime({});
+  service.assertProject(PROJECT);
   const known = await service.memory.get(incident);
   if (known.sourceId !== source || !service.receipts.matches(known.record)) throw Error('UNTRUSTED_SOURCE');
   const approach = known.record.failedApproaches[0].approach;

@@ -3,7 +3,8 @@ import { EngineeringIncident } from './index.js';
 import { EngineeringContext, Verification } from './guidance.js';
 import { HandoffDetails } from './handoff.js';
 
-export const PROJECT = 'devrecall_project';
+import { ProjectId, PROJECT } from './project.js';
+export { PROJECT };
 export const RecordId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{2,99}$/);
 export const Query = z.strictObject({ query: z.string().trim().min(1).max(300) });
 const summary = z.string().trim().min(1).max(600);
@@ -11,7 +12,7 @@ export const EngineeringDecision = z.strictObject({
   choice: summary, reason: summary, revisitWhen: summary,
 });
 
-export const MemoryRecord = EngineeringIncident.extend({
+export const recordFor = (projectId: string) => EngineeringIncident.extend({
   kind: z.enum(['synthetic', 'engineering', 'handoff']),
   handoffDetails: HandoffDetails.optional(),
   decisions: z.array(EngineeringDecision).max(10),
@@ -19,7 +20,7 @@ export const MemoryRecord = EngineeringIncident.extend({
   context: EngineeringContext.optional(),
   verification: Verification.optional(),
   provenance: EngineeringIncident.shape.provenance.extend({
-    projectId: z.literal(PROJECT), recordId: RecordId,
+    projectId: z.literal(ProjectId.parse(projectId)), recordId: RecordId,
     providerRecordId: z.never().optional(),
   }).strict(),
 }).strict().superRefine((record, ctx) => {
@@ -58,14 +59,17 @@ export const MemoryRecord = EngineeringIncident.extend({
     ctx.addIssue({ code: 'custom', message: 'Invalid failure references' });
   }
 });
+// Historical fixtures retain their original exact identity.
+export const MemoryRecord = recordFor(PROJECT);
 export type RecordData = z.infer<typeof MemoryRecord>;
 
 export const Revision = z.string().regex(/^[a-f0-9]{64}$/);
-export const Mutation = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('create'), record: MemoryRecord }),
-  z.strictObject({ action: z.literal('correct'), record: MemoryRecord, revision: Revision }),
+export const mutationFor = (record: ReturnType<typeof recordFor>) => z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('create'), record }),
+  z.strictObject({ action: z.literal('correct'), record, revision: Revision }),
   z.strictObject({ action: z.literal('delete'), recordId: RecordId, revision: Revision }),
 ]);
+export const Mutation = mutationFor(MemoryRecord);
 export const Approval = z.strictObject({
   confirmation: z.literal('approve'), digest: Revision,
 });

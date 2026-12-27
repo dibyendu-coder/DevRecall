@@ -2,6 +2,7 @@ import { lstat, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { Revision } from '../contracts/memory.js';
+import { PROJECT } from '../contracts/project.js';
 import { parseReceipt } from '../verification/repository.js';
 
 const number=z.int().nonnegative();
@@ -34,13 +35,14 @@ export function readPair(raw:unknown) {
   return {...data,complete};
 }
 
-const folder=join('docs','verification');
+
 async function json(path:string) {
   const stat=await lstat(path);
   if(!stat.isFile() || stat.size>65536) throw Error('INVALID_REPORT');
   return JSON.parse(await readFile(path,'utf8'));
 }
-export async function reports() {
+export async function reports(root = process.cwd()) {
+  const folder=join(root,'docs','verification');
   const dir=join(folder,'benchmarks');
   const names=(await readdir(dir)).filter(x=>z.uuid().safeParse(x.slice(0,-5)).success && x.endsWith('.json'));
   const pairs=[];
@@ -53,7 +55,7 @@ export async function reports() {
     passed:number,failed:number,exit:z.literal(1),harness:Revision,
   }),receipt:z.looseObject({digest:Revision})})).parse(await json(join(folder,'controls.json')));
   const controls=raw.map(({name,attempt,receipt:{digest,...body}})=>{
-    const {red,green}=parseReceipt(JSON.stringify(body),digest);
+    const {red,green}=parseReceipt(JSON.stringify(body),digest,PROJECT);
     if(attempt.harness!==red.harness) throw Error('INVALID_CONTROL');
     return {name,counts:[red,attempt,green].map(r=>r.passed+'/'+(r.passed+r.failed)),digest};
   });

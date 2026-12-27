@@ -56,10 +56,12 @@ export function Evidence({ runs }: {runs: readonly Run[]}) {
 
 export function FixDetails({fix}:{fix:Fix}) {
   return <div className="panel-body stack">
-    <div className="line"><Pill tone={fix.status === 'verified' ? 'green' : 'amber'}>{label(fix.status)}</Pill>
+    <div className="line"><Pill tone={fix.recommended ? 'green' : 'amber'}>{label(fix.status)}</Pill>
       <span className="muted">Freshness · {label(fix.freshness.status)}</span></div>
     <div><h3>{fix.problem}</h3><p>{fix.rootCause ?? 'Root cause is unavailable.'}</p></div>
-    <div className="callout green"><strong>{fix.solution}</strong><p>{fix.limitation}</p></div>
+    <div className={fix.recommended ? 'callout green' : 'callout amber'}>
+      <strong>{fix.solution}</strong><p>{fix.recommended ? 'Recommended' : 'Historical only'} · {fix.limitation}</p>
+    </div>
     <div className="meta-grid">
       <KeyValue title="Affected files">{fix.files?.join(', ') || 'Unknown'}</KeyValue>
       <KeyValue title="Base revision"><code title={fix.provenance.baseRevision}>{short(fix.provenance.baseRevision)}</code> <Copy compact value={fix.provenance.baseRevision} name="Copy revision"/></KeyValue>

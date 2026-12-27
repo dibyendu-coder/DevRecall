@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Command } from 'commander';
+import { resolveBinding, serverPin, type Binding } from '../../packages/geniffy/bindings.js';
 import { PROJECT, RecordId, type RecordData } from '../../packages/contracts/memory.js';
 import { fixtureContext, problem } from '../../packages/verification/fixture.js';
 import { cacheContext, cacheProblem } from '../../packages/verification/cache.js';
@@ -29,14 +30,58 @@ export function syntheticIncident(): RecordData {
   };
 }
 
-async function call(path: string, body?: unknown, format = 'json') {
+export function localOrigin(url: string) {
+  const origin = new URL(url);
+  if (origin.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) ||
+      origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw Error();
+  return origin;
+}
+
+export async function boundHealth(origin: URL, binding: Binding) {
+  const response = await fetch(new URL('/health', origin), {
+    signal: AbortSignal.timeout(3000), redirect: 'error',
+  });
+  if (!response.ok || response.headers.get('x-devrecall-pin') !== serverPin(binding)) {
+    throw Error('PROJECT_MISMATCH');
+  }
+  return response.json();
+}
+
+export function clientHeaders(binding: Binding) {
+  return { 'x-devrecall-client': 'cli', 'x-devrecall-project': binding.identity.projectId,
+    'x-devrecall-binding': binding.capability };
+}
+
+async function call(path: string, body?: unknown, format = 'json', fixture = false) {
+  let binding;
   try {
-    const origin = new URL(process.env.DEVRECALL_API_URL || 'http://127.0.0.1:3001');
-    if (origin.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) ||
-        origin.username || origin.password) throw new Error();
+    binding = resolveBinding();
+  } catch {
+    console.error(JSON.stringify({ error: 'INVALID_PROJECT_CONFIGURATION' }));
+    process.exitCode = 1;
+    return;
+  }
+  const guidance = ['check', 'fixes', 'advise', 'context'].includes(path);
+  if (!binding) {
+    const hint = 'Run devrecall project bind in a Git worktree.';
+    if (guidance) console.log(JSON.stringify({ outcome: 'UNKNOWN', incomplete: true, reason: 'MEMORY_DISABLED', hint }));
+    else console.error(JSON.stringify({ error: 'PROJECT_UNBOUND', hint }));
+    process.exitCode = guidance ? 4 : 1;
+    return;
+  }
+  const { projectId } = binding.identity;
+  if (fixture && projectId !== PROJECT) {
+    console.error(JSON.stringify({ error: 'LEGACY_FIXTURE_ONLY' }));
+    process.exitCode = 1;
+    return;
+  }
+  if (guidance) body = { ...body as object, projectId };
+  try {
+    const origin = localOrigin(process.env.DEVRECALL_API_URL || 'http://127.0.0.1:3001');
+    await boundHealth(origin, binding);
     const response = await fetch(new URL('/memory/' + path, origin), {
       method: body ? 'POST' : 'GET',
-      headers: { 'x-devrecall-client': 'cli', ...(body ? { 'content-type': 'application/json' } : {}) },
+      headers: { ...clientHeaders(binding), ...(body ? { 'content-type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined, redirect: 'error', signal: AbortSignal.timeout(60000),
     });
     const data = await response.json();
@@ -51,8 +96,9 @@ async function call(path: string, body?: unknown, format = 'json') {
     if (data.outcome === 'BLOCK') process.exitCode = 2;
     if (data.outcome === 'WARN') process.exitCode = 3;
     if (data.outcome === 'UNKNOWN') process.exitCode = 4;
-  } catch {
-    console.error(JSON.stringify({ error: 'LOCAL_API_UNAVAILABLE' }));
+  } catch (error) {
+    console.error(JSON.stringify({ error: error instanceof Error && error.message === 'PROJECT_MISMATCH'
+      ? 'PROJECT_MISMATCH' : 'LOCAL_API_UNAVAILABLE' }));
     process.exitCode = 1;
   }
 }
@@ -75,11 +121,11 @@ export function addMemoryCommands(program: Command) {
     .option('--fixture <name>', 'Use current delay fixture context')
     .option('--context <json>').option('--format <format>', 'json or markdown', 'json')
     .action((id, options) => call('handoffs/' + validId(id) + '/resume', { context: readContext(options) },
-      readFormat(options.format)));
+      readFormat(options.format), Boolean(options.fixture)));
   program.command('verify').description('Run a reviewed fixture and stage a private preview')
     .requiredOption('--fixture <name>', 'Approved suite (delay or cache)')
     .requiredOption('--approve-tests', 'Allow the fixed local executions')
-    .action(options => call('verify', options));
+    .action(options => call('verify', options, 'json', true));
   for (const command of ['check', 'fixes', 'advise', 'context']) {
     program.command(command).description('Query project evidence for ' + command)
       .option('--fixture <name>', 'Load the delay fixture context')
@@ -91,12 +137,12 @@ export function addMemoryCommands(program: Command) {
         if (options.handoff) {
           if (command !== 'context') throw new Error('Use context for a handoff');
           return call('handoffs/' + validId(options.handoff) + '/resume', { context: readContext(options) },
-            readFormat(options.format));
+            readFormat(options.format), Boolean(options.fixture));
         }
         return call(command, {
-          projectId: PROJECT, problem: options.problem ?? (options.fixture === 'cache' ? cacheProblem : options.fixture ? problem : undefined),
+          problem: options.problem ?? (options.fixture === 'cache' ? cacheProblem : options.fixture ? problem : undefined),
           approach: options.approach, context: readContext(options),
-        }, readFormat(options.format));
+        }, readFormat(options.format), Boolean(options.fixture));
       });
   }
   program.command('connection').description('Verify the server’s Geniffy scope').action(() => call('connection'));
@@ -106,7 +152,7 @@ export function addMemoryCommands(program: Command) {
   program.command('processing <id>').description('Check Geniffy source status')
     .action(id => call('records/' + validId(id) + '/status'));
   program.command('submit-synthetic').description('Preview a synthetic draft for human review')
-    .action(() => call('drafts', { action: 'create', record: syntheticIncident() }));
+    .action(() => call('drafts', { action: 'create', record: syntheticIncident() }, 'json', true));
   program.command('approve <draftId> <digest>').description('Approve the exact reviewed change')
     .action((id, digest) => call('drafts/' + validId(id) + '/approve', { confirmation: 'approve', digest }));
 }

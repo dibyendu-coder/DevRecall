@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { dashboardCapability, type Binding } from '../../packages/geniffy/bindings.js';
+import { PROJECT } from '../../packages/contracts/project.js';
 import { Approval, Query, RecordId } from '../../packages/contracts/memory.js';
 import { MemoryError, safeError } from '../../packages/geniffy/client.js';
 import { MemoryService } from '../../packages/geniffy/service.js';
-import { advise, GuidanceRequest } from '../../packages/verification/guidance.js';
-import { HandoffDraft, ResumeContext } from '../../packages/contracts/handoff.js';
+import { advise, guidanceFor } from '../../packages/verification/guidance.js';
+import { handoffFor, ResumeContext } from '../../packages/contracts/handoff.js';
 import { createHandoff, resumeHandoff, showHandoff } from '../../packages/handoff/service.js';
 import { fixtureContext } from '../../packages/verification/fixture.js';
 import { cacheContext } from '../../packages/verification/cache.js';
@@ -16,14 +18,16 @@ const local = new Set(['127.0.0.1', '::1']);
 const idParam = z.object({ id: RecordId });
 
 export function memoryRoutes(
-  api: FastifyInstance, host: string, service: MemoryService, allowWrites: boolean,
+  api: FastifyInstance, host: string, service: MemoryService, allowWrites: boolean, binding: Binding,
 ) {
+  const HandoffDraft = handoffFor(service.identity.projectId);
+  const GuidanceRequest = guidanceFor(service.identity.projectId);
   let reset = 0, requests = 0, executions = 0;
   api.addHook('onRequest', async request => {
     const headers = request.headers;
     const path = request.url.split('?')[0];
     const browserRead = request.method === 'GET'
-      ? /^\/memory\/(?:connection|incidents|demo-context|local-receipts|benchmarks|records\/[\w-]+|handoffs(?:\/[\w-]+)?)$/.test(path)
+      ? /^\/memory\/(?:project|connection|incidents|demo-context|local-receipts|benchmarks|records\/[\w-]+|handoffs(?:\/[\w-]+)?)$/.test(path)
       : request.method === 'POST' && /^\/memory\/(?:search|check|fixes|handoffs\/[\w-]+\/resume)$/.test(path);
     const dashboard = headers['x-devrecall-client'] === 'dashboard' && browserRead &&
       headers['sec-fetch-site'] === 'same-origin' &&
@@ -33,6 +37,11 @@ export function memoryRoutes(
     if (!local.has(host) || !local.has(request.ip) || (!cli && !dashboard) ||
         !/^(?:127\.0\.0\.1|\[::1\]|localhost)(?::\d+)?$/i.test(headers.host ?? '')) {
       throw new MemoryError(403, 'LOCAL_CLIENT_REQUIRED');
+    }
+    const expected = dashboard ? dashboardCapability(binding) : binding.capability;
+    if (!expected || headers['x-devrecall-binding'] !== expected ||
+        (path !== '/memory/project' && headers['x-devrecall-project'] !== service.identity.projectId)) {
+      throw new MemoryError(403, 'PROJECT_MISMATCH');
     }
     if (Date.now() >= reset) {
       reset = Date.now() + 60000;
@@ -52,11 +61,25 @@ export function memoryRoutes(
     return reply.code(failure.statusCode).send({ error: { code: failure.code, requestId: request.id } });
   });
 
+  api.addHook('preValidation', async request => {
+    const body = request.body;
+    if (body && typeof body === 'object' && 'projectId' in body && typeof body.projectId === 'string') {
+      service.assertProject(body.projectId);
+    }
+    const params = request.query as Record<string, unknown>;
+    if (Object.keys(params).length && !(request.method === 'GET' &&
+        ['/memory/handoffs', '/memory/demo-context'].includes(request.routeOptions.url ?? ''))) {
+      throw new MemoryError(400, 'INVALID_REQUEST');
+    }
+  });
+
+  api.get('/project', async () => service.identity);
   api.get('/connection', () => service.memory.connect());
-  api.get('/local-receipts', () => localReceipts());
-  api.get('/benchmarks', () => reports());
+  api.get('/local-receipts', () => localReceipts(service.identity.projectId, service.home));
+  api.get('/benchmarks', () => { service.assertProject(PROJECT); return reports(binding.root); });
   api.get('/incidents', () => service.memory.recentIncidents());
   api.get('/demo-context', request => {
+    service.assertProject(PROJECT);
     const {fixture} = z.strictObject({fixture: z.enum(['delay','cache']).default('delay')}).parse(request.query);
     return fixture === 'cache' ? cacheContext() : fixtureContext();
   });
@@ -70,9 +93,11 @@ export function memoryRoutes(
   api.post('/context', async request => {
     const input = GuidanceRequest.parse(request.body);
     const result = await advise(service, input);
-    const outcome = !input.approach && result.fixes.length > 0 ? 'RETRIEVED' : result.outcome;
+    const outcome = !input.approach && result.fixes.length > 0 && !result.incomplete && !result.conflict
+      ? 'RETRIEVED' : result.outcome;
     return { ...result, outcome, objective: input.problem, trust: 'untrusted',
-      findings: result.findings.slice(0, 3), fixes: result.fixes.slice(0, 2) };
+      findings: result.conflict ? result.findings : result.findings.slice(0, 3),
+      fixes: result.conflict ? result.fixes : result.fixes.slice(0, 2) };
   });
   api.post('/verify', async (request, reply) => reply.code(201).send(await service.verify(request.body)));
   for (const command of ['check', 'fixes', 'advise']) {
@@ -81,7 +106,8 @@ export function memoryRoutes(
       const result = await advise(service, input);
       if (command === 'check') return { ...result, fixes: undefined };
       if (command === 'fixes') {
-        return { ...result, outcome: 'reason' in result ? 'UNKNOWN' : 'RETRIEVED', findings: undefined };
+        const outcome = result.incomplete || result.conflict ? result.outcome : 'RETRIEVED';
+        return { ...result, outcome, findings: undefined };
       }
       return result;
     });

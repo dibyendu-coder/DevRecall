@@ -4,6 +4,8 @@ Only approved synthetic records and controlled fixture evidence may be written. 
 
 ## Supported boundary
 
+See the [Phase 2 binding contract](production/phase-2-project-architecture.md). Protect the private user registry like a credential. Each API now requires a separate local capability for memory requests, and the dashboard proxy supplies a derived read capability. Treat the proxy as accessible to other local processes.
+
 Use a trusted single-user computer. The API accepts only loopback bind addresses. Keep Vite and Fastify private. No public tunnels, reverse proxies, untrusted local clients or multi-user hosting. The [rulebook submission checklist](https://www.buildathon.studio1hq.com/rulebook) calls for a working demo and video. It does not specify a public write service. Public hosting would need authenticated identities, per-project authorization, server-side approval enforcement with replay protection, TLS, CSRF protection, scoped secrets and audit logging. Disable all test runners on hosted services.
 
 - Memory routes check loopback peer, Host and client headers. Browser reads require same-origin fetch metadata and matching Origin on POST. Vite rejects foreign API targets and non-dashboard proxy requests. CORS is disabled. CLI requests have no Origin or browser fetch metadata. A local process can forge headers. Keep writes disabled outside supervised approvals.
@@ -16,9 +18,9 @@ The fixed HTTP runner accepts only the reviewed delay profile and explicit test 
 
 The separate CLI-only `verify-repo` command requires two explicitly selected local roots, two simple .mjs basenames, runner node and test approval. It rejects traversal, aliases escaping the canonical root, links, device names, option injection and extra command fields. Only the two selected files are fingerprinted and copied. The executable is the running Node binary. Arguments are fixed apart from the approved test basename. The runner allows five seconds and 16 KiB per stream. It discards raw output. It requires matching test bytes, distinct revisions, consistent TAP counts, a failing base and a passing candidate. Empty, skipped, cancelled and TODO results fail validation.
 
-This is **trusted code execution**. A copied test still has the user's filesystem and network authority. It could spawn descendants or forge TAP. Review both snapshots, keep the roots stable and select local disks only. For untrusted code use a separate sandbox outside this workflow. The runner never receives instructions from memory. Only `--save-receipt` saves a scoped local receipt in `~/.devrecall/repository-receipts/devrecall_project`. A matching hash detects accidental alteration. Anyone controlling this directory can forge evidence. Local receipts never qualify a Geniffy recommendation.
+This is **trusted code execution**. A copied test still has the user's filesystem and network authority. It could spawn descendants or forge TAP. Review both snapshots, keep the roots stable and select local disks only. For untrusted code use a separate sandbox outside this workflow. The runner never receives instructions from memory. Only `--save-receipt` saves a scoped local receipt in `~/.devrecall/repository-receipts/<projectId>`. A matching hash detects accidental alteration. Anyone controlling this directory can forge evidence. Local receipts never qualify a Geniffy recommendation.
 
-For the original delay profile, approval creates a separate empty receipt named by the SHA-256 digest of the exact outgoing record under `~/.devrecall/receipts`. Provider acceptance and retrieval are separate checks. Treat the local account, code and receipt directory as trusted.
+For the original delay profile, approval creates a separate empty receipt named by the SHA-256 digest of the exact outgoing record under `~/.devrecall/receipts` for the explicit legacy binding. Provider acceptance and retrieval are separate checks. Treat the local account, code and receipt directory as trusted.
 
 | Risk | Control and negative check |
 | --- | --- |

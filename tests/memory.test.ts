@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildServer } from '../apps/api/server.js';
+import { binding, legacy, cli } from './binding.js';
 import { readConfig } from '../apps/api/config.js';
 import { syntheticIncident } from '../apps/cli/memory.js';
 import { PROJECT } from '../packages/contracts/memory.js';
@@ -7,7 +8,7 @@ import { checkIsolation, clientFor } from '../packages/geniffy/client.js';
 import { projectMemory } from '../packages/geniffy/index.js';
 import { MemoryService } from '../packages/geniffy/service.js';
 
-const headers = { 'x-devrecall-client': 'cli' };
+const headers = cli;
 const identity = { limited: true, space: PROJECT };
 const failure = (status: number, code: string) => Response.json({
   error: { code, message: 'private-provider-detail' },
@@ -42,17 +43,17 @@ function setup(allow = true) {
     return failure(500, 'unexpected_request');
   });
   vi.stubGlobal('fetch', transport);
-  const provider = projectMemory('offline-test', PROJECT);
-  const service = new MemoryService(provider);
-  const app = buildServer(readConfig({}), false, service, allow);
+  const provider = projectMemory('offline-test', legacy);
+  const service = new MemoryService(legacy, provider);
+  const app = buildServer(readConfig({}, binding), false, service, allow);
   const draft = () => service.draft({ action: 'create', record });
   return { record, id, source, store, transport, provider, service, app, draft };
 }
 
 describe('Geniffy boundary', () => {
   it('refuses missing credentials and incorrect project configuration', () => {
-    expect(() => projectMemory('', PROJECT)).toThrow('MEMORY_DISABLED');
-    expect(() => projectMemory('offline-test', 'other')).toThrow('INVALID_PROJECT');
+    expect(() => projectMemory('', legacy)).toThrow('MEMORY_DISABLED');
+    expect(() => projectMemory('offline-test', { ...legacy, space: 'other' })).toThrow('INVALID_PROJECT');
   });
 
   it.each([{ limited: false, space: PROJECT }, { space: PROJECT }, { limited: true, space: 'elsewhere' }])(

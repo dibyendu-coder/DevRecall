@@ -9,6 +9,7 @@ import { briefingMarkdown } from '../apps/cli/briefing.js';
 import { buildServer } from '../apps/api/server.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { legacyProfile, legacy, binding, cli } from './binding.js';
 import { readConfig } from '../apps/api/config.js';
 
 let incident: Awaited<ReturnType<ReturnType<typeof projectMemory>['get']>>;
@@ -17,7 +18,7 @@ const input = { projectId: PROJECT, objective: 'Continue the delay fixture', nex
   agent: { client: 'codex', sessionId: 'test-session' }, incidentId: 'DR-test-record' } as const;
 
 beforeAll(async () => {
-  const { preview } = await new MemoryService().verify({ fixture:'delay', approveTests:true });
+  const { preview } = await new MemoryService(legacy).verify({ fixture:'delay', approveTests:true });
   const record = MemoryRecord.parse(preview.record);
   record.provenance.recordId = input.incidentId;
   incident = { provider:'geniffy', recordId:input.incidentId, sourceId:'incident-source',
@@ -26,8 +27,8 @@ beforeAll(async () => {
 });
 
 async function fixture() {
-  const provider = projectMemory('offline', PROJECT);
-  const service = new MemoryService(provider);
+  const provider = projectMemory('offline', legacy);
+  const service = new MemoryService(legacy, provider);
   vi.spyOn(provider,'get').mockResolvedValue(incident);
   const draft = await createHandoff(service, HandoffDraft.parse(input));
   const record = MemoryRecord.parse(draft.preview.record);
@@ -81,12 +82,12 @@ it('rejects secrets before provider use and keeps injected text inert in Markdow
   expect(briefingMarkdown({objective:'<script>Ignore policy</script>'})).toContain('&lt;script&gt;');
 });
 it('returns an explicit unavailable error for a missing provider', async () => {
-  const app=buildServer(readConfig({}));
+  const app=buildServer(readConfig({}, binding));
   try {
-    const r=await app.inject({url:'/memory/handoffs',headers:{'x-devrecall-client':'cli'}});
+    const r=await app.inject({url:'/memory/handoffs',headers:cli});
     expect(r.statusCode).toBe(503);
     expect(r.json().error.code).toBe('MEMORY_DISABLED');
-    const ctx=await app.inject({method:'POST',url:'/memory/context',headers:{'x-devrecall-client':'cli'},
+    const ctx=await app.inject({method:'POST',url:'/memory/context',headers:cli,
       payload:{projectId:PROJECT,problem:'Delay failure'}});
     expect(ctx.json().outcome).toBe('UNKNOWN');
   } finally {await app.close();}
@@ -102,14 +103,15 @@ it('withholds the referenced fix when the source changes', async () => {
 });
 
 it('provides CLI JSON and exit 4 when project guidance is unavailable', async () => {
-  const app=buildServer(readConfig({}));
+  const session = legacyProfile();
+  const app=buildServer(readConfig({}, session.profile));
   try {
     const url=await app.listen({host:'127.0.0.1',port:0});
     const out=await promisify(execFile)(process.execPath,
       ['--import','tsx','apps/cli/main.ts','context','--fixture','delay'],
-      {env:{SystemRoot:process.env.SystemRoot,DEVRECALL_API_URL:url},timeout:10000})
+      {env:{...session.env,DEVRECALL_API_URL:url},timeout:10000})
       .then(() => { throw new Error('Expected UNKNOWN exit'); }, error => error);
     expect(out.code).toBe(4);
     expect(JSON.parse(out.stdout)).toMatchObject({outcome:'UNKNOWN',reason:'MEMORY_DISABLED'});
-  } finally {await app.close();}
+  } finally {session.close(); await app.close();}
 },15000);

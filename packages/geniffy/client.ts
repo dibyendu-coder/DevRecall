@@ -12,16 +12,22 @@ export function clientFor(key: string) {
   if (!key.trim()) throw new MemoryError(503, 'MEMORY_DISABLED');
   return new Geniffy({
     apiKey: key, baseURL: DEFAULT_BASE_URL, maxRetries: 0, timeout: 8000,
-    fetch: (url, init) => fetch(url, {
-      ...init, redirect: 'error', signal: AbortSignal.timeout(8000),
-    }),
+    fetch: async (url, init) => {
+      const response = await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(8000) });
+      // SDK 0.8.0 follows text continuations automatically. Its first page (100k)
+      // fits every permitted record (32k). Refuse partial or looping responses.
+      if (response.ok && new URL(String(url)).pathname.endsWith('/text')) {
+        const page = await response.clone().json();
+        if (typeof page?.text !== 'string' || page.next != null) throw new MemoryError(502, 'INVALID_SOURCE');
+      }
+      return response;
+    },
   });
 }
 
 // SDK 0.8.0 forwards /v1/me verbatim but omits the documented limited flag in its type.
-const restricted = z.object({ limited: z.literal(true), space: z.literal(PROJECT) });
-
-export async function checkScope(bound: Geniffy) {
+export async function checkScope(bound: Geniffy, space: string) {
+  const restricted = z.object({ limited: z.literal(true), space: z.literal(space) });
   if (!restricted.safeParse(await bound.me()).success) {
     throw new MemoryError(403, 'RESTRICTED_PROJECT_KEY_REQUIRED');
   }
@@ -29,8 +35,8 @@ export async function checkScope(bound: Geniffy) {
 
 export async function checkIsolation(client: Geniffy) {
   // The default identity must itself resolve to the project. Never read unscoped content.
-  await checkScope(client);
-  await checkScope(client.space(PROJECT));
+  await checkScope(client, PROJECT);
+  await checkScope(client.space(PROJECT), PROJECT);
   try {
     await client.space('devrecall_isolation_control').me();
   } catch (error) {
@@ -43,6 +49,7 @@ export async function checkIsolation(client: Geniffy) {
 export function safeError(error: unknown): MemoryError {
   if (error instanceof MemoryError) return error;
   if (error instanceof GeniffyError) {
+    if (error.cause instanceof MemoryError) return error.cause;
     if (error.cause instanceof Error && ['AbortError', 'TimeoutError'].includes(error.cause.name)) {
       return new MemoryError(504, 'PROVIDER_TIMEOUT');
     }

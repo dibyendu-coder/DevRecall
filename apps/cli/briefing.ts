@@ -1,4 +1,6 @@
 type Narrative = {
+  coverage?: string;
+  conflictSources?: { recordId: string; sourceId: string }[];
   objective?: string; problem?: string; outcome?: string; suggestedNext?: string; actionable?: boolean;
   source?: { sourceId: string; recordId: string }; freshness?: { status: string }; reason?: string;
   progress?: { done: string[]; next: string[]; broken: string[] }; limitations?: string[];
@@ -22,6 +24,8 @@ export function briefingMarkdown(data: Narrative) {
     if (values.length) lines.push('', '## ' + name, ...values.map(value => '- ' + inline(value)));
   };
   add('Objective and problem', [...new Set([data.objective, data.problem].filter((v): v is string => Boolean(v)))]);
+  add('Evidence coverage', data.coverage ? [data.coverage] : []);
+  add('Sources to review', data.conflictSources?.map(s => s.recordId + ' / ' + s.sourceId) ?? []);
   add('Source and freshness', [
     ...(data.source ? [data.source.recordId + ' / ' + data.source.sourceId] : []),
     ...(data.freshness ? [data.freshness.status] : []),
@@ -36,7 +40,8 @@ export function briefingMarkdown(data: Narrative) {
   ]);
   add('Solutions', (data.fixes ?? []).map(f => {
     const runs = f.evidence?.runs.map(r => r.run.passed + ' passed, ' + r.run.failed + ' failed').join(' / ');
-    return f.solution + ' — ' + f.status + ' (' + f.sourceId + ')' + (runs ? ' — ' + runs : '');
+    return f.solution + ' — ' + f.status + (f.recommended ? ', recommended' : ', historical only') +
+      ' (' + f.sourceId + ')' + (runs ? ' — ' + runs : '');
   }));
   add(data.actionable ? 'Suggested next action' : 'Historical next action',
     data.suggestedNext ? [data.suggestedNext] : []);

@@ -12,8 +12,9 @@ const captures = process.env.DEVRECALL_SCREENSHOTS || 'docs/verification/screens
 const browserPath = process.env.DEVRECALL_BROWSER ||
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const {config, service} = runtime({});
+service.assertProject('devrecall_project');
 const api = buildServer(config, false, service);
-const disabled = buildServer(readConfig({}));
+const disabled = buildServer(readConfig({}, config.binding));
 const pages = [
   ['', 'Overview'], ['memory', 'Engineering Memory'], ['firewall', 'Dead-End Firewall'],
   ['fixes', 'Verified Fixes'], ['handoffs', 'Agent Handoffs'], ['benchmarks', 'Benchmarks'], ['settings', 'Settings'],

@@ -6,7 +6,8 @@ import { tmpdir, homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { hash, checkText } from '../geniffy/safety.js';
-import { PROJECT, Revision } from '../contracts/memory.js';
+import { ProjectId } from '../contracts/project.js';
+import { Revision } from '../contracts/memory.js';
 
 const file = z.string().regex(/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,80}\.mjs$/)
   .refine(name => !/^(?:con|prn|nul|aux|com\d|lpt\d)\./i.test(name));
@@ -23,7 +24,7 @@ const Snapshot = z.strictObject({
   passed:z.int().nonnegative(), failed:z.int().nonnegative(),
 }).refine(run=>run.exit===Number(run.failed>0) && run.passed+run.failed>0);
 const Receipt = z.strictObject({
-  project:z.literal(PROJECT), origin:z.literal('local-node-test'), node:z.string().regex(/^v\d+\.\d+\.\d+$/),
+  project:ProjectId, origin:z.literal('local-node-test'), node:z.string().regex(/^v\d+\.\d+\.\d+$/),
   source:file, test:file, command:z.string(), red:Snapshot, green:Snapshot,
 }).refine(r=>r.command===['node',...args,r.test].join(' ') &&
   r.red.exit===1 && r.green.exit===0 && r.red.revision!==r.green.revision &&
@@ -88,13 +89,14 @@ export async function executeSnapshot(raw:unknown) {
   } finally {await rm(cwd,{recursive:true,force:true});}
 }
 
-const directory=join(homedir(),'.devrecall','repository-receipts',PROJECT);
-export async function verifyRepository(raw:unknown) {
+const folder = (home: string, id: string) => join(home,'.devrecall','repository-receipts',ProjectId.parse(id));
+export async function verifyRepository(raw:unknown, project: string, home = homedir()) {
+  const directory = folder(home, project);
   const {baseRoot,saveReceipt,...selection}=Comparison.parse(raw);
   const red=await executeSnapshot({...selection,root:baseRoot});
   if(red.exit!==1) throw Error('EXPECTED_RED');
   const green=await executeSnapshot(selection);
-  const receipt=Receipt.parse({project:PROJECT,origin:'local-node-test',node:process.version,
+  const receipt=Receipt.parse({project,origin:'local-node-test',node:process.version,
     source:selection.source,test:selection.test,command:['node',...args,selection.test].join(' '),red,green});
   const body=JSON.stringify(receipt), digest=hash(body);
   if(saveReceipt){
@@ -104,15 +106,17 @@ export async function verifyRepository(raw:unknown) {
   return {...receipt,digest};
 }
 
-export function parseReceipt(text:string,digest:string):LocalReceipt {
+export function parseReceipt(text:string,digest:string,project:string):LocalReceipt {
   if(hash(text)!==digest) throw Error('RECEIPT_MISMATCH');
   const receipt=Receipt.parse(JSON.parse(text));
+  if (receipt.project !== project) throw Error('PROJECT_MISMATCH');
   checkText(receipt.source);
   checkText(receipt.test);
   return {...receipt,digest};
 }
 
-export async function localReceipts() {
+export async function localReceipts(project: string, home = homedir()) {
+  const directory = folder(home, project);
   const names=await readdir(directory).catch(error=>{
     if(error.code==='ENOENT') return [] as string[];
     throw error;
@@ -122,7 +126,7 @@ export async function localReceipts() {
     const path=join(directory,name);
     const info=await lstat(path);
     if(!info.isFile() || info.size>4096) throw Error('INVALID_RECEIPT');
-    receipts.push(parseReceipt(await readFile(path,'utf8'),name.slice(0,64)));
+    receipts.push(parseReceipt(await readFile(path,'utf8'),name.slice(0,64),project));
   }
   return receipts.sort((a,b)=>b.green.startedAt.localeCompare(a.green.startedAt));
 }

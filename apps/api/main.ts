@@ -18,6 +18,6 @@ async function main() {
 }
 
 main().catch(() => {
-  console.error('API startup failed. Check HOST, PORT, GENIFFY_SPACE and restricted key configuration.');
+  console.error('API startup failed. Run devrecall doctor. Check the repository binding, HOST, PORT and restricted key configuration.');
   process.exitCode = 1;
 });
